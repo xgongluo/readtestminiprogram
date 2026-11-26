@@ -1,0 +1,68 @@
+/**app.wxss**/
+page {
+  background: #f5f6f8;
+  color: #1f2329;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+  font-size: 28rpx;
+  line-height: 1.6;
+}
+
+button {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  font-size: inherit;
+  line-height: inherit;
+  color: inherit;
+  border-radius: 0;
+}
+
+button::after {
+  border: none;
+}
+
+button:focus {
+  outline: 0;
+}
+
+.card {
+  margin-top: 24rpx;
+  padding: 28rpx;
+  background: #ffffff;
+  border-radius: 24rpx;
+  box-shadow: 0 4rpx 24rpx rgba(22, 33, 30, 0.04);
+}
+
+.card-title {
+  margin-bottom: 16rpx;
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #374151;
+}
+
+.btn-primary {
+  margin-top: 48rpx;
+  height: 96rpx;
+  line-height: 96rpx;
+  border-radius: 48rpx;
+  background: #2e7d6b;
+  color: #ffffff;
+  font-size: 32rpx;
+  font-weight: 600;
+  text-align: center;
+}
+
+.btn-primary:active {
+  background: #256a5b;
+}
+
+.btn-ghost {
+  height: 96rpx;
+  line-height: 96rpx;
+  border-radius: 48rpx;
+  border: 1rpx solid #d9dee3;
+  background: #ffffff;
+  color: #4b5563;
+  font-size: 30rpx;
+  text-align: center;
+}

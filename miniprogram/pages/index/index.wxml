@@ -1,0 +1,39 @@
+<!--pages/index/index.wxml-->
+<view class="page">
+  <view class="hero">
+    <view class="hero-eyebrow">阅读能力 · 基础视觉筛查</view>
+    <view class="hero-title">开始评估</view>
+    <view class="hero-desc">面向学校与机构的阅读相关视觉功能筛查。当前版本为单次演示流程，评估结果不保存。</view>
+  </view>
+
+  <view class="section-title">评估模块</view>
+  <view
+    class="module {{item.enabled ? '' : 'module-disabled'}}"
+    wx:for="{{modules}}"
+    wx:key="id"
+    data-id="{{item.id}}"
+    bindtap="onModuleTap"
+  >
+    <view class="module-main">
+      <view class="module-head">
+        <text class="module-name">{{item.name}}</text>
+        <text class="module-tag">{{item.tag}}</text>
+      </view>
+      <view class="module-desc">{{item.desc}}</view>
+      <view class="module-meta">{{item.meta}}</view>
+    </view>
+    <view class="module-arrow">›</view>
+  </view>
+
+  <view class="section-title">开始前</view>
+  <view class="tips">
+    <view class="tip"><text class="tip-dot"></text><text class="tip-text">保持环境安静、光线充足，屏幕亮度适中</text></view>
+    <view class="tip"><text class="tip-dot"></text><text class="tip-text">由受试者本人独立完成，中途不要提示或打断</text></view>
+    <view class="tip"><text class="tip-dot"></text><text class="tip-text">手机竖屏握持，眼睛与屏幕距离约 30–40 厘米</text></view>
+  </view>
+
+  <button class="btn-primary" bindtap="onStart">开始评估</button>
+
+  <view class="disclaimer">本工具用于阅读相关视觉功能的初步筛查，不构成医学诊断。如筛查结果异常，请前往专业机构进一步检查。</view>
+  <view class="version">{{version}}</view>
+</view>

@@ -1,0 +1,58 @@
+<!--pages/result/index.wxml-->
+<view class="page" wx:if="{{report}}">
+  <view class="hero">
+    <view class="done-badge">已完成</view>
+    <view class="hero-time">{{timeText}}<text class="unit">秒</text></view>
+    <view class="hero-sub">{{report.levelName}} · {{report.rows}} × {{report.cols}} · 共 {{report.totalCells}} 个数字</view>
+  </view>
+
+  <view class="stat-grid">
+    <view class="stat" wx:for="{{metrics}}" wx:key="label">
+      <view class="stat-value">{{item.value}}</view>
+      <view class="stat-label">{{item.label}}</view>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="card-title">本次评级</view>
+    <view class="overall overall-{{overall}}">
+      <text class="overall-text">{{overallText}}</text>
+      <text class="overall-label">综合</text>
+    </view>
+    <view class="rating" wx:for="{{ratings}}" wx:key="label">
+      <text class="rating-label">{{item.label}}</text>
+      <text class="rating-pill rating-{{item.level}}">{{item.text}}</text>
+    </view>
+    <view class="rating-note">评级基于内置示例阈值，正式常模校准后才会用于结论输出。</view>
+  </view>
+
+  <view class="card">
+    <view class="card-title">过程指标</view>
+    <view class="kv"><text class="kv-k">跳读次数</text><text class="kv-v">{{report.skipCount}} 次</text></view>
+    <view class="kv"><text class="kv-k">回视次数</text><text class="kv-v">{{report.regressionCount}} 次</text></view>
+    <view class="kv"><text class="kv-k">错误次数</text><text class="kv-v">{{report.errorCount}} 次</text></view>
+    <view class="kv"><text class="kv-k">正确率</text><text class="kv-v">{{accuracyPct}}</text></view>
+  </view>
+
+  <view class="card" wx:if="{{report.errorCount > 0}}">
+    <view class="card-title">错误位置</view>
+    <view class="chips">
+      <view class="chip" wx:for="{{errorChips}}" wx:key="id">
+        <view class="chip-main">
+          <text class="chip-text">{{item.text}}</text>
+          <text class="chip-tag">{{item.detail}}</text>
+        </view>
+        <view class="chip-hint">{{item.hint}}</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="card card-quiet">
+    <view class="quiet-text">本次结果未保存到云端，退出后不可查看。</view>
+  </view>
+
+  <view class="actions">
+    <button class="btn-ghost" bindtap="onHome">返回首页</button>
+    <button class="btn-primary" bindtap="onRetry">再测一次</button>
+  </view>
+</view>

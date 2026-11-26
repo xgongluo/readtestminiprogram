@@ -1,0 +1,13 @@
+# 依赖
+node_modules/
+miniprogram_npm/
+
+# 微信开发者工具本地私有配置（含个人编译设置，不同机器不同）
+project.private.config.json
+
+# 系统文件
+.DS_Store
+Thumbs.db
+
+# 日志
+*.log
