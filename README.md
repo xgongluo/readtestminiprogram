@@ -16,11 +16,23 @@ miniprogram/            小程序前端
   app.json              页面注册、全局窗口样式
   pages/index/          首页（模块入口）
   pages/digit-read/     数字顺序点击阅读测试（按 1、2、3… 顺序点击）评估模块
-  pages/result/         单次评估结果报告
+  pages/track-click/    动态数字追踪点击（数字沿轨道移动，点击/跟随目标）评估模块
+  pages/digit-mirror/   倒序与镜像数字阅读（选正确读法，记录反应时与错误类型）评估模块
+  pages/figure-mirror/  镜像图形判断（左右图形是否为镜像，记录正确率/反应时/左右混淆率）评估模块
+  pages/result/         单次评估结果报告（按题型分支展示）
   pages/example/        QuickStart 演示页（已从 app.json 移除，可删除）
+  utils/path.js         轨道曲线展开与弧长取点
+  utils/track-metrics.js 追踪指标计算（点击模式 / 跟随模式）
+  utils/track-config.js 关卡与全局参数
+  utils/mirror-config.js 倒序 / 镜像关卡、数字池与题型文案
+  utils/mirror-engine.js 倒序 / 镜像出题、干扰项与结果统计
+  utils/figure-config.js 镜像图形关卡、图形库（线条/轮廓/字母数字/生活图形）与文案
+  utils/figure-engine.js 镜像图形出题、关系配比、错误分类与结果统计
+  utils/figure-draw.js  镜像图形的 canvas 绘制（面板、变换与归一化坐标）
   components/           自定义组件
 cloudfunctions/         云函数
   quickstartFunctions/  云函数示例（当前业务未使用）
+scripts/                本地纯函数自测与页面冒烟测试（不参与小程序打包）
 ```
 
 ## 开发说明
@@ -28,6 +40,15 @@ cloudfunctions/         云函数
 1. 用微信开发者工具打开本目录，AppID 为 `wx109df86be943f8a9`
 2. `cloudfunctions/quickstartFunctions` 右键 → 上传并部署（云端安装依赖）
 3. 云开发控制台：https://tcb.cloud.tencent.com/dev
+
+## 本地自测
+
+```bash
+node scripts/test-track.js    # 轨道与追踪指标纯函数
+node scripts/test-mirror.js   # 倒序 / 镜像出题与统计纯函数
+node scripts/test-figure-mirror.js  # 镜像图形出题、错误分类与统计纯函数
+node scripts/smoke-pages.js   # 追踪页、倒序/镜像页、镜像图形页与结果页冒烟测试
+```
 
 ## 参考文档
 

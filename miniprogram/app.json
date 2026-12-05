@@ -2,8 +2,12 @@
   "pages": [
     "pages/index/index",
     "pages/digit-read/index",
+    "pages/track-click/index",
+    "pages/digit-mirror/index",
+    "pages/figure-mirror/index",
     "pages/result/index"
   ],
+  "entryPagePath": "pages/index/index",
   "window": {
     "backgroundColor": "#F5F6F8",
     "backgroundTextStyle": "dark",

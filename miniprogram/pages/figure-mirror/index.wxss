@@ -1,0 +1,318 @@
+/**pages/figure-mirror/index.wxss**/
+.page {
+  padding: 0 24rpx 60rpx;
+}
+
+/* ---------- 说明页 ---------- */
+.hero {
+  padding: 40rpx 8rpx 8rpx;
+}
+
+.hero-title {
+  font-size: 46rpx;
+  font-weight: 700;
+  color: #16211e;
+}
+
+.hero-desc {
+  margin-top: 14rpx;
+  font-size: 27rpx;
+  color: #6b7280;
+  line-height: 1.7;
+}
+
+.rule {
+  display: flex;
+  align-items: flex-start;
+  padding: 10rpx 0;
+}
+
+.rule-no {
+  flex-shrink: 0;
+  width: 34rpx;
+  height: 34rpx;
+  margin: 6rpx 16rpx 0 0;
+  line-height: 34rpx;
+  text-align: center;
+  border-radius: 50%;
+  background: #e7f5ef;
+  color: #2e7d6b;
+  font-size: 22rpx;
+}
+
+.rule-text {
+  flex: 1;
+  font-size: 26rpx;
+  color: #4b5563;
+  line-height: 1.7;
+}
+
+.levels {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0 -8rpx;
+}
+
+.level {
+  width: calc(50% - 16rpx);
+  margin: 8rpx;
+  padding: 20rpx;
+  box-sizing: border-box;
+  border: 2rpx solid #e5e8ec;
+  border-radius: 16rpx;
+  background: #ffffff;
+}
+
+.level-active {
+  border-color: #2e7d6b;
+  background: #f3faf7;
+}
+
+.level-name {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #16211e;
+}
+
+.level-summary {
+  margin-top: 6rpx;
+  font-size: 22rpx;
+  color: #6b7280;
+}
+
+.example-line {
+  display: flex;
+  align-items: flex-start;
+  padding: 8rpx 0;
+}
+
+.example-tag {
+  flex-shrink: 0;
+  width: 46rpx;
+  margin: 4rpx 16rpx 0 0;
+  padding: 2rpx 0;
+  border-radius: 8rpx;
+  background: #e7f5ef;
+  color: #2e7d6b;
+  font-size: 20rpx;
+  text-align: center;
+}
+
+.example-tag-no {
+  background: #f1f2f4;
+  color: #6b7280;
+}
+
+.example-text {
+  flex: 1;
+  font-size: 24rpx;
+  color: #4b5563;
+  line-height: 1.7;
+}
+
+.example-note {
+  margin-top: 8rpx;
+  font-size: 22rpx;
+  color: #9aa1a9;
+  line-height: 1.6;
+}
+
+.note-text {
+  font-size: 24rpx;
+  color: #6b7280;
+  line-height: 1.7;
+}
+
+.foot-note {
+  margin-top: 20rpx;
+  text-align: center;
+  font-size: 22rpx;
+  color: #9aa1a9;
+}
+
+/* ---------- 答题区 ---------- */
+.hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 28rpx 8rpx 6rpx;
+}
+
+.hud-progress {
+  font-size: 26rpx;
+  font-weight: 600;
+  color: #374151;
+}
+
+.hud-correct {
+  font-size: 24rpx;
+  color: #2e7d6b;
+}
+
+.stage-card {
+  margin-top: 16rpx;
+  padding: 20rpx 8rpx 14rpx;
+  background: #ffffff;
+  border-radius: 24rpx;
+  box-shadow: 0 4rpx 24rpx rgba(22, 33, 30, 0.04);
+}
+
+.stage-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16rpx 14rpx;
+}
+
+.stage-cue {
+  font-size: 26rpx;
+  font-weight: 600;
+  color: #374151;
+}
+
+.stage-level {
+  padding: 3rpx 14rpx;
+  border-radius: 999rpx;
+  background: #eaf0fd;
+  color: #3b5bdb;
+  font-size: 20rpx;
+}
+
+.stage-wrap {
+  position: relative;
+  margin: 0 auto;
+}
+
+.stage-canvas {
+  display: block;
+}
+
+.answers {
+  display: flex;
+  margin: 26rpx -8rpx 0;
+}
+
+.answer {
+  flex: 1;
+  height: 128rpx;
+  margin: 0 8rpx;
+  box-sizing: border-box;
+  border-radius: 22rpx;
+  font-size: 42rpx;
+  font-weight: 700;
+  line-height: 128rpx;
+  text-align: center;
+  transition: background-color 0.12s ease, border-color 0.12s ease, opacity 0.12s ease;
+}
+
+.answer-yes {
+  background: #2e7d6b;
+  color: #ffffff;
+}
+
+.answer-yes:active {
+  background: #256a5b;
+}
+
+.answer-no {
+  border: 2rpx solid #d9dee3;
+  background: #ffffff;
+  color: #374151;
+}
+
+.answer-no:active {
+  background: #f3f4f6;
+}
+
+.answer-correct {
+  border-color: #2e7d6b;
+  background: #e7f5ef;
+  color: #2e7d6b;
+}
+
+.answer-wrong {
+  border-color: #e08a8a;
+  background: #fdecea;
+  color: #c0392b;
+  animation: answer-shake 0.28s ease;
+}
+
+.answer-dim {
+  opacity: 0.45;
+}
+
+@keyframes answer-shake {
+  0% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-6rpx);
+  }
+  50% {
+    transform: translateX(6rpx);
+  }
+  75% {
+    transform: translateX(-4rpx);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+.feedback {
+  min-height: 64rpx;
+  line-height: 64rpx;
+  padding: 0 12rpx;
+  text-align: center;
+  font-size: 24rpx;
+  color: #9aa1a9;
+  transition: color 0.15s ease;
+}
+
+.feedback-good {
+  color: #2e7d6b;
+}
+
+.feedback-bad {
+  color: #c0392b;
+}
+
+.answer-hint {
+  margin-top: 4rpx;
+  text-align: center;
+  font-size: 22rpx;
+  color: #9aa1a9;
+}
+
+/* ---------- 完成遮罩 ---------- */
+.done-mask {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(22, 33, 30, 0.35);
+}
+
+.done-card {
+  width: 420rpx;
+  padding: 48rpx 0;
+  border-radius: 24rpx;
+  background: #ffffff;
+  text-align: center;
+}
+
+.done-title {
+  font-size: 34rpx;
+  font-weight: 600;
+  color: #16211e;
+}
+
+.done-sub {
+  margin-top: 12rpx;
+  font-size: 24rpx;
+  color: #6b7280;
+}

@@ -1,0 +1,650 @@
+// scripts/smoke-pages.js
+// 无微信运行时的冒烟测试：用假 canvas / wx API 驱动页面生命周期，
+// 验证动态数字追踪页、倒序 / 镜像数字阅读页与结果页分支的渲染循环、
+// 作答判定、报告生成与重测跳转。
+// 运行：node scripts/smoke-pages.js
+
+const assert = require("assert");
+const path = require("path");
+const { classifyError } = require("../miniprogram/utils/figure-engine");
+
+const ROOT = path.join(__dirname, "..");
+
+function noop() {}
+
+function createEnv(platform) {
+  const ctx = new Proxy(
+    {},
+    {
+      get(target, key) {
+        if (key in target) return target[key];
+        return noop;
+      },
+      set(target, key, value) {
+        target[key] = value;
+        return true;
+      },
+    }
+  );
+
+  const env = {
+    ctx: ctx,
+    canvas: null,
+    rafCb: null,
+    redirects: [],
+    toasts: [],
+    keepScreenOn: [],
+    vibrations: [],
+  };
+
+  env.canvas = {
+    width: 0,
+    height: 0,
+    getContext() {
+      return ctx;
+    },
+    requestAnimationFrame(cb) {
+      env.rafCb = cb;
+      return 1;
+    },
+    cancelAnimationFrame() {
+      env.rafCb = null;
+    },
+  };
+
+  global.wx = {
+    getDeviceInfo() {
+      return { platform: platform || "ios" };
+    },
+    getWindowInfo() {
+      return { pixelRatio: 2, windowWidth: 375, windowHeight: 812 };
+    },
+    getSystemInfoSync() {
+      return { pixelRatio: 2, platform: platform || "ios" };
+    },
+    nextTick(cb) {
+      setTimeout(cb, 0);
+    },
+    createSelectorQuery() {
+      const q = {
+        in() {
+          return q;
+        },
+        select() {
+          return q;
+        },
+        fields() {
+          return q;
+        },
+        exec(cb) {
+          cb([
+            {
+              node: env.canvas,
+              width: 351,
+              height: 410,
+              left: 0,
+              top: 0,
+            },
+          ]);
+        },
+      };
+      return q;
+    },
+    setKeepScreenOn(opts) {
+      env.keepScreenOn.push(opts);
+    },
+    vibrateShort(opts) {
+      env.vibrations.push(opts);
+    },
+    showToast(opts) {
+      env.toasts.push(opts);
+    },
+    redirectTo(opts) {
+      env.redirects.push(opts);
+    },
+    reLaunch: noop,
+    showActionSheet: noop,
+    showModal: noop,
+  };
+
+  return env;
+}
+
+const app = { globalData: { lastResult: null } };
+global.getApp = function () {
+  return app;
+};
+
+function clone(value) {
+  return JSON.parse(JSON.stringify(value));
+}
+
+function createPage(config, extraData) {
+  const page = Object.assign({}, config);
+  page.data = clone(config.data);
+  if (extraData) Object.assign(page.data, extraData);
+  page.setData = function (patch, cb) {
+    Object.assign(this.data, patch);
+    if (cb) cb();
+  };
+  return page;
+}
+
+function sleep(ms) {
+  return new Promise(function (resolve) {
+    setTimeout(resolve, ms);
+  });
+}
+
+function makeDriver(env) {
+  const state = { ts: 0 };
+  return {
+    step(dt) {
+      state.ts += dt;
+      const cb = env.rafCb;
+      if (!cb) return false;
+      cb(state.ts);
+      return true;
+    },
+    get ts() {
+      return state.ts;
+    },
+  };
+}
+
+function findTarget(page) {
+  const digits = page._frameDigits || [];
+  for (let i = 0; i < digits.length; i++) {
+    if (digits[i].isTarget) return digits[i];
+  }
+  return null;
+}
+
+async function runTapTrial(env, config) {
+  const page = createPage(config);
+  page.onLoad({});
+  assert.strictEqual(page.data.showFollow, true);
+
+  page.onStart();
+  await sleep(40);
+  assert.ok(page._path, "path should be built");
+  assert.ok(page._radius > 0, "radius should be set");
+
+  page.clearCountdown();
+  page.beginRun();
+  assert.strictEqual(page.data.phase, "running");
+
+  const driver = makeDriver(env);
+  let hits = 0;
+  let misses = 0;
+
+  for (let i = 0; i < 2200; i++) {
+    if (!page._running) break;
+    const target = findTarget(page);
+    if (!target) break;
+    if (i > 5 && i % 90 === 60) {
+      page.onTouchStart({ touches: [{ x: target.x, y: target.y }] });
+      page.onTouchEnd({ changedTouches: [{ x: target.x, y: target.y }] });
+      hits += 1;
+    } else if (i > 5 && i % 90 === 30) {
+      page.onTouchStart({ touches: [{ x: 4, y: 4 }] });
+      page.onTouchEnd({ changedTouches: [{ x: 4, y: 4 }] });
+      misses += 1;
+    }
+    if (!driver.step(16.7)) break;
+  }
+
+  await sleep(20);
+  const report = app.globalData.lastResult;
+  assert.ok(report, "report should be written");
+  assert.strictEqual(report.mode, "track-click");
+  assert.strictEqual(report.answerMode, "tap");
+  assert.ok(report.hitCount > 0, "hitCount should be > 0");
+  assert.strictEqual(report.hitCount, hits);
+  assert.strictEqual(report.missCount, misses);
+  assert.ok(report.fps > 20, "fps should be reasonable, got " + report.fps);
+  assert.ok(report.samples.length <= 600);
+  assert.ok(report.meanDeviationPx != null);
+  assert.ok(report.firstCaptureMs != null);
+  assert.ok(report.durationMs >= 30000);
+  assert.ok(!Number.isNaN(report.interruptionCount));
+  return page;
+}
+
+async function runFollowTrial(env, config) {
+  const page = createPage(config, { answerMode: "follow", answerModeName: "跟随" });
+  page.onLoad({});
+  page.onStart();
+  await sleep(40);
+  const practiceTarget = findTarget(page);
+  page.onTouchStart({
+    touches: [{ x: practiceTarget.x, y: practiceTarget.y }],
+  });
+  assert.strictEqual(page.data.followState, "on");
+  page.onTouchMove({
+    touches: [{ x: practiceTarget.x + 120, y: practiceTarget.y }],
+  });
+  assert.strictEqual(page.data.followState, "off");
+  page.onTouchEnd({
+    changedTouches: [{ x: practiceTarget.x + 120, y: practiceTarget.y }],
+  });
+  assert.strictEqual(page.data.followState, "idle");
+
+  page.clearCountdown();
+  page.beginRun();
+
+  const driver = makeDriver(env);
+  let started = false;
+
+  for (let i = 0; i < 2200; i++) {
+    if (!page._running) break;
+    const target = findTarget(page);
+    if (!target) break;
+    if (!started) {
+      page.onTouchStart({ touches: [{ x: target.x, y: target.y }] });
+      started = true;
+    } else {
+      page.onTouchMove({ touches: [{ x: target.x, y: target.y }] });
+    }
+    if (!driver.step(16.7)) break;
+  }
+
+  await sleep(20);
+  const report = app.globalData.lastResult;
+  assert.strictEqual(report.answerMode, "follow");
+  assert.strictEqual(page.data.followState, "on");
+  assert.strictEqual(page.data.followText, "跟住了");
+  assert.ok(report.coverage > 0.8, "coverage should be high, got " + report.coverage);
+  assert.strictEqual(report.interruptionCount, 0);
+  assert.ok(report.meanTrackingErrorPx != null);
+  assert.ok(report.lagMs != null);
+
+  page.updateFollowState(false, true);
+  assert.strictEqual(page.data.followState, "off");
+  assert.ok(page.data.followText.indexOf("偏离") >= 0);
+  page.updateFollowState(true, true);
+  assert.strictEqual(page.data.followState, "on");
+  return page;
+}
+
+async function runResultPage(env, report) {
+  let captured = null;
+  global.Page = function (cfg) {
+    captured = cfg;
+  };
+  const modPath = path.join(
+    ROOT,
+    "miniprogram",
+    "pages",
+    "result",
+    "index.js"
+  );
+  delete require.cache[require.resolve(modPath)];
+  require(modPath);
+
+  app.globalData.lastResult = report;
+  const page = createPage(captured);
+  page.onLoad();
+
+  assert.strictEqual(page.data.isTrack, true);
+  assert.strictEqual(page.data.ratings.length, 4);
+  assert.ok(["good", "fair", "risk"].indexOf(page.data.overall) >= 0);
+  assert.ok(page.data.trackRows.length >= 7);
+  assert.strictEqual(page.data.accuracyPct.indexOf("%") > 0, true);
+
+  page.onRetry();
+  const last = env.redirects[env.redirects.length - 1];
+  assert.ok(last.url.indexOf("/pages/track-click/index") === 0);
+}
+
+async function runPCGuard(config) {
+  createEnv("windows");
+  const page = createPage(config);
+  page.onLoad({});
+  assert.strictEqual(page.data.showFollow, false);
+  page.onSelectMode({ currentTarget: { dataset: { id: "follow" } } });
+  assert.strictEqual(page.data.answerMode, "tap");
+}
+
+function loadPageConfig(relativePath) {
+  let captured = null;
+  global.Page = function (cfg) {
+    captured = cfg;
+  };
+  const modPath = path.join(ROOT, relativePath);
+  delete require.cache[require.resolve(modPath)];
+  require(modPath);
+  return captured;
+}
+
+async function runMirrorTrial(env) {
+  const config = loadPageConfig(
+    path.join("miniprogram", "pages", "digit-mirror", "index.js")
+  );
+  const page = createPage(config);
+  page.onLoad({ level: "M2" });
+  assert.strictEqual(page.data.level.id, "M2");
+
+  page.onStart();
+  page.clearCountdown();
+  page.beginRun();
+  assert.strictEqual(page.data.phase, "running");
+
+  const plan = page._plan;
+  assert.ok(plan.length > 0, "mirror plan should not be empty");
+
+  let expectedCorrect = 0;
+  const expectedTypes = { order: 0, leftRight: 0, mirror: 0 };
+
+  for (let i = 0; i < plan.length; i++) {
+    assert.strictEqual(page.data.trialIndex, i);
+    assert.strictEqual(page.data.trial.target, plan[i].target);
+
+    const trial = plan[i];
+    let idx;
+    if (i % 4 === 1) {
+      idx = trial.options.findIndex(function (option) {
+        return option.type === "mirror";
+      });
+      expectedTypes.mirror += 1;
+    } else if (i % 4 === 3) {
+      idx = trial.options.findIndex(function (option) {
+        return option.type === "leftRight";
+      });
+      expectedTypes.leftRight += 1;
+    } else {
+      idx = trial.correctIndex;
+      expectedCorrect += 1;
+    }
+
+    page._lastTapAt = 0;
+    page.onOptionTap({ currentTarget: { dataset: { idx: idx } } });
+    assert.strictEqual(page.data.answered, true);
+    assert.strictEqual(page.data.selectedIndex, idx);
+    if (page._feedbackTimer) {
+      clearTimeout(page._feedbackTimer);
+      page._feedbackTimer = null;
+    }
+    page.nextTrial();
+  }
+
+  await sleep(20);
+  const report = app.globalData.lastResult;
+  assert.ok(report, "mirror report should be written");
+  assert.strictEqual(report.mode, "digit-mirror");
+  assert.strictEqual(report.levelId, "M2");
+  assert.strictEqual(report.digitLength, 4);
+  assert.strictEqual(report.totalTrials, plan.length);
+  assert.strictEqual(report.correctCount, expectedCorrect);
+  assert.strictEqual(report.errorCount, plan.length - expectedCorrect);
+  assert.deepStrictEqual(report.errorTypes, expectedTypes);
+  assert.ok(report.meanRtMs != null && report.meanRtMs >= 0);
+  assert.strictEqual(report.trials.length, plan.length);
+  assert.ok(report.durationMs >= 0);
+
+  page.onUnload();
+  return report;
+}
+
+async function runMirrorInterrupt(env) {
+  const config = loadPageConfig(
+    path.join("miniprogram", "pages", "digit-mirror", "index.js")
+  );
+  const page = createPage(config);
+  page.onLoad({});
+  page.onStart();
+  page.clearCountdown();
+  page.beginRun();
+  assert.strictEqual(page.data.phase, "running");
+
+  page.onHide();
+  assert.strictEqual(page._interrupted, true);
+  page.onShow();
+  assert.strictEqual(page.data.phase, "intro");
+  assert.strictEqual(page.data.trial, null);
+  assert.strictEqual(page._finished, true);
+
+  const toast = env.toasts[env.toasts.length - 1];
+  assert.ok(toast && toast.title.indexOf("中断") >= 0, "应提示本次已中断");
+  page.onUnload();
+}
+
+async function runMirrorResult(env, report) {
+  const config = loadPageConfig(
+    path.join("miniprogram", "pages", "result", "index.js")
+  );
+
+  app.globalData.lastResult = report;
+  const page = createPage(config);
+  page.onLoad();
+
+  assert.strictEqual(page.data.isMirror, true);
+  assert.strictEqual(page.data.isTrack, false);
+  assert.strictEqual(page.data.ratings.length, 5);
+  assert.ok(page.data.accuracyPct.indexOf("%") > 0);
+  assert.ok(page.data.mirrorRows.length >= 8);
+  assert.strictEqual(page.data.mirrorModeRows.length, 2);
+  assert.strictEqual(page.data.errorChips.length, report.errorCount);
+  assert.ok(page.data.metrics.length === 4);
+
+  page.onRetry();
+  const last = env.redirects[env.redirects.length - 1];
+  assert.ok(
+    last && last.url.indexOf("/pages/digit-mirror/index") === 0,
+    "unexpected retry redirect: " + JSON.stringify(last)
+  );
+  assert.ok(last.url.indexOf("level=M2") > 0);
+}
+
+async function runFigureTrial(env) {
+  const config = loadPageConfig(
+    path.join("miniprogram", "pages", "figure-mirror", "index.js")
+  );
+  const page = createPage(config);
+  page.onLoad({ level: "F2" });
+  assert.strictEqual(page.data.level.id, "F2");
+  assert.ok(page.data.stageW > 0 && page.data.stageH > 0);
+
+  page.onStart();
+  await sleep(40);
+  page.clearCountdown();
+  page.beginRun();
+  assert.strictEqual(page.data.phase, "running");
+  assert.ok(page._canvasReady, "canvas should be ready");
+  assert.ok(page._plan.length > 0, "figure plan should not be empty");
+
+  const plan = page._plan;
+  let expectedCorrect = 0;
+  const expectedTypes = {
+    leftRight: 0,
+    falseMirror: 0,
+    axis: 0,
+    rotation: 0,
+    other: 0,
+  };
+  let mirrorTotal = 0;
+  let missMirror = 0;
+  let nonMirrorTotal = 0;
+  let falseAlarm = 0;
+
+  for (let i = 0; i < plan.length; i++) {
+    const trial = plan[i];
+    assert.strictEqual(page.data.trialIndex, i);
+    assert.strictEqual(page.data.trial.figureId, trial.figureId);
+    assert.strictEqual(page.data.correctAnswer, "");
+
+    // 每 5 题中答对 3 题，错题在「是 / 否」之间交替，覆盖各类错误
+    let answer = trial.correctAnswer;
+    if (i % 5 === 1 || i % 5 === 3) {
+      answer = trial.correctAnswer === "yes" ? "no" : "yes";
+    }
+
+    const ok = answer === trial.correctAnswer;
+    if (ok) expectedCorrect += 1;
+    if (!ok) {
+      const type = classifyError(trial.relation, answer);
+      expectedTypes[type] += 1;
+    }
+    if (trial.isMirror) {
+      mirrorTotal += 1;
+      if (!ok && answer === "no") missMirror += 1;
+    } else {
+      nonMirrorTotal += 1;
+      if (!ok && answer === "yes") falseAlarm += 1;
+    }
+
+    page._lastTapAt = 0;
+    page.onAnswer({ currentTarget: { dataset: { answer: answer } } });
+    assert.strictEqual(page.data.answered, true);
+    assert.strictEqual(page.data.selectedAnswer, answer);
+    if (page._feedbackTimer) {
+      clearTimeout(page._feedbackTimer);
+      page._feedbackTimer = null;
+    }
+    page.nextTrial();
+  }
+
+  await sleep(20);
+  const report = app.globalData.lastResult;
+  assert.ok(report, "figure report should be written");
+  assert.strictEqual(report.mode, "figure-mirror");
+  assert.strictEqual(report.levelId, "F2");
+  assert.strictEqual(report.totalTrials, plan.length);
+  assert.strictEqual(report.correctCount, expectedCorrect);
+  assert.strictEqual(report.errorCount, plan.length - expectedCorrect);
+  assert.deepStrictEqual(report.errorTypes, expectedTypes);
+  assert.strictEqual(report.trials.length, plan.length);
+  assert.ok(report.meanRtMs != null && report.meanRtMs >= 0);
+  assert.ok(report.durationMs >= 0);
+  assert.strictEqual(report.mirrorStats.total, mirrorTotal);
+  assert.strictEqual(report.nonMirrorStats.total, nonMirrorTotal);
+  assert.ok(
+    Math.abs(report.leftRightConfusionRate - missMirror / mirrorTotal) < 1e-9,
+    "left-right confusion rate"
+  );
+  assert.ok(
+    Math.abs(report.falseMirrorRate - falseAlarm / nonMirrorTotal) < 1e-9,
+    "false mirror rate"
+  );
+  assert.strictEqual(report.categoryStats.length, 2);
+  assert.strictEqual(page.data.phase, "done");
+
+  page.onUnload();
+  return report;
+}
+
+async function runFigureInterrupt(env) {
+  const config = loadPageConfig(
+    path.join("miniprogram", "pages", "figure-mirror", "index.js")
+  );
+  const page = createPage(config);
+  page.onLoad({});
+  page.onStart();
+  await sleep(40);
+  page.clearCountdown();
+  page.beginRun();
+  assert.strictEqual(page.data.phase, "running");
+
+  page.onHide();
+  assert.strictEqual(page._interrupted, true);
+  page.onShow();
+  assert.strictEqual(page.data.phase, "intro");
+  assert.strictEqual(page.data.trial, null);
+  assert.strictEqual(page._finished, true);
+
+  const toast = env.toasts[env.toasts.length - 1];
+  assert.ok(toast && toast.title.indexOf("中断") >= 0, "应提示本次已中断");
+
+  // 中断后重新开始，canvas 引用应重新初始化
+  page.onStart();
+  await sleep(40);
+  page.clearCountdown();
+  page.beginRun();
+  assert.strictEqual(page.data.phase, "running");
+  assert.ok(page._canvasReady, "restart should re-init canvas");
+  page.onUnload();
+}
+
+async function runFigureResult(env, report) {
+  const config = loadPageConfig(
+    path.join("miniprogram", "pages", "result", "index.js")
+  );
+
+  app.globalData.lastResult = report;
+  const page = createPage(config);
+  page.onLoad();
+
+  assert.strictEqual(page.data.isFigureMirror, true);
+  assert.strictEqual(page.data.isMirror, false);
+  assert.strictEqual(page.data.isTrack, false);
+  assert.strictEqual(page.data.ratings.length, 5);
+  assert.strictEqual(page.data.metrics.length, 4);
+  assert.ok(page.data.accuracyPct.indexOf("%") > 0);
+  assert.ok(page.data.figureRows.length >= 10);
+  assert.strictEqual(page.data.figureCategoryRows.length, 2);
+  assert.strictEqual(page.data.figureRelationRows.length, 2);
+  assert.strictEqual(page.data.errorChips.length, report.errorCount);
+
+  page.onRetry();
+  const last = env.redirects[env.redirects.length - 1];
+  assert.ok(
+    last && last.url.indexOf("/pages/figure-mirror/index") === 0,
+    "unexpected retry redirect: " + JSON.stringify(last)
+  );
+  assert.ok(last.url.indexOf("level=F2") > 0);
+}
+
+async function main() {
+  const env = createEnv("ios");
+
+  let trackConfig = null;
+  global.Page = function (cfg) {
+    trackConfig = cfg;
+  };
+  require(path.join(
+    ROOT,
+    "miniprogram",
+    "pages",
+    "track-click",
+    "index.js"
+  ));
+
+  await runTapTrial(env, trackConfig);
+  console.log("ok   tap trial");
+
+  await runFollowTrial(env, trackConfig);
+  console.log("ok   follow trial");
+
+  await runResultPage(env, app.globalData.lastResult);
+  console.log("ok   result page");
+
+  await runPCGuard(trackConfig);
+  console.log("ok   pc follow guard");
+
+  const mirrorEnv = createEnv("ios");
+  const mirrorReport = await runMirrorTrial(mirrorEnv);
+  console.log("ok   mirror trial");
+
+  await runMirrorInterrupt(mirrorEnv);
+  console.log("ok   mirror interrupt");
+
+  await runMirrorResult(mirrorEnv, mirrorReport);
+  console.log("ok   mirror result page");
+
+  const figureEnv = createEnv("ios");
+  const figureReport = await runFigureTrial(figureEnv);
+  console.log("ok   figure mirror trial");
+
+  await runFigureInterrupt(figureEnv);
+  console.log("ok   figure mirror interrupt");
+
+  await runFigureResult(figureEnv, figureReport);
+  console.log("ok   figure mirror result page");
+
+  console.log("\nsmoke tests passed");
+}
+
+main().catch(function (err) {
+  console.error("FAIL", err && err.stack ? err.stack : err);
+  process.exitCode = 1;
+});

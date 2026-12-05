@@ -1,4 +1,15 @@
 // pages/index/index.js
+const ROUTES = {
+  "digit-read": "/pages/digit-read/index",
+  "track-click": "/pages/track-click/index",
+  "digit-mirror": "/pages/digit-mirror/index",
+  "figure-mirror": "/pages/figure-mirror/index",
+};
+
+function routeFor(id) {
+  return ROUTES[id] || "";
+}
+
 Page({
   data: {
     modules: [
@@ -11,6 +22,30 @@ Page({
         enabled: true,
       },
       {
+        id: "track-click",
+        name: "动态数字追踪点击",
+        desc: "数字沿轨道移动，持续点击或按住跟随目标数字，评估视觉追踪与手眼协调",
+        meta: "4 档难度 · 点击/跟随",
+        tag: "可开始",
+        enabled: true,
+      },
+      {
+        id: "digit-mirror",
+        name: "倒序与镜像数字阅读",
+        desc: "数字串以倒序或左右镜像呈现，判断并选出正确读法，评估方向辨别与数字顺序加工",
+        meta: "3–6 位 · 4 档难度 · 8–14 题",
+        tag: "可开始",
+        enabled: true,
+      },
+      {
+        id: "figure-mirror",
+        name: "镜像图形判断",
+        desc: "左右两个图形，判断是否为左右镜像关系，评估镜像辨别与空间方位准确性",
+        meta: "线条 → 轮廓 → 字母数字 → 生活图形 · 4 档难度",
+        tag: "可开始",
+        enabled: true,
+      },
+      {
         id: "placeholder",
         name: "更多评估模块",
         desc: "词汇识别、阅读流畅度等模块开发中",
@@ -19,19 +54,42 @@ Page({
         enabled: false,
       },
     ],
-    version: "v0.1.0",
+    version: "v0.4.0",
   },
 
   onModuleTap(e) {
     const id = e.currentTarget.dataset.id;
-    if (id === "digit-read") {
-      wx.navigateTo({ url: "/pages/digit-read/index" });
+    const url = routeFor(id);
+    if (url) {
+      wx.navigateTo({ url: url });
       return;
     }
     wx.showToast({ title: "模块开发中", icon: "none" });
   },
 
   onStart() {
-    wx.navigateTo({ url: "/pages/digit-read/index" });
+    const enabled = this.data.modules.filter(function (item) {
+      return item.enabled;
+    });
+    if (!enabled.length) {
+      wx.showToast({ title: "暂无可用模块", icon: "none" });
+      return;
+    }
+    if (enabled.length === 1) {
+      wx.navigateTo({ url: routeFor(enabled[0].id) });
+      return;
+    }
+    wx.showActionSheet({
+      itemList: enabled.map(function (item) {
+        return item.name;
+      }),
+      success: function (res) {
+        const mod = enabled[res.tapIndex];
+        if (!mod) return;
+        const url = routeFor(mod.id);
+        if (url) wx.navigateTo({ url: url });
+      },
+      fail: function () {},
+    });
   },
 });

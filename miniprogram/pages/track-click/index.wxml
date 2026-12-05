@@ -1,0 +1,109 @@
+<!--pages/track-click/index.wxml-->
+<view class="page">
+  <block wx:if="{{phase === 'intro'}}">
+    <view class="hero">
+      <view class="hero-title">动态数字追踪点击</view>
+      <view class="hero-desc">数字沿轨道缓慢移动，其中一个目标数字。请持续点击（或按住跟随）目标数字，尽量不脱靶、不中断。</view>
+    </view>
+
+    <view class="card">
+      <view class="card-title">任务规则</view>
+      <view class="rule">
+        <text class="rule-no">1</text>
+        <text class="rule-text">轨道上有多个数字同时移动，只有 HUD 提示的那一个是目标，目标不会高亮。</text>
+      </view>
+      <view class="rule">
+        <text class="rule-no">2</text>
+        <text class="rule-text">点击模式下，快速点中目标即可；跟随模式下，手指按住目标数字，外圈变绿表示跟住了，变红表示偏离，长时间松手会记为中断。倒计时期间可以先按住试一下。</text>
+      </view>
+      <view class="rule">
+        <text class="rule-no">3</text>
+        <text class="rule-text">计时结束自动停止，中途请保持视线跟随，不要停下来找。</text>
+      </view>
+    </view>
+
+    <view class="card">
+      <view class="card-title">作答方式</view>
+      <view class="modes">
+        <view
+          class="mode {{answerMode === item.id ? 'mode-active' : ''}} {{item.id === 'follow' && !showFollow ? 'mode-disabled' : ''}}"
+          wx:for="{{answerModes}}"
+          wx:key="id"
+          data-id="{{item.id}}"
+          bindtap="onSelectMode"
+        >
+          <view class="mode-name">{{item.name}}</view>
+          <view class="mode-desc">{{item.id === 'tap' ? '短按目标数字' : '按住目标，圈变绿为跟住'}}</view>
+        </view>
+      </view>
+      <view wx:if="{{!showFollow}}" class="note-text">电脑端不支持按住跟随，已自动使用点击模式。</view>
+    </view>
+
+    <view class="card">
+      <view class="card-title">选择难度</view>
+      <view class="levels">
+        <view
+          class="level {{levelIndex === index ? 'level-active' : ''}}"
+          wx:for="{{levels}}"
+          wx:key="id"
+          data-index="{{index}}"
+          bindtap="onSelectLevel"
+        >
+          <view class="level-name">{{item.name}}</view>
+          <view class="level-summary">{{item.summary}}</view>
+        </view>
+      </view>
+    </view>
+
+    <view class="card">
+      <view class="card-title">记录指标</view>
+      <view class="note-text">脱靶次数 · 点击偏差 · 反应延迟 · 追踪中断次数</view>
+    </view>
+
+    <view class="card card-notice">
+      <view class="notice-title">关于眼动</view>
+      <view class="notice-text">本模块只记录触控与时间数据，不开启摄像头，也不测量眼球运动。结果用于视觉追踪与手眼协调的行为学观察，不构成医学诊断。</view>
+    </view>
+
+    <button class="btn-primary" bindtap="onStart">开始评估</button>
+    <view class="foot-note">本模块结果仅在本次查看，不保存到云端</view>
+  </block>
+
+  <block wx:else>
+    <view class="hud">
+      <view class="hud-target">
+        <text class="hud-target-label">目标</text>
+        <text class="hud-target-num">{{targetDigit}}</text>
+      </view>
+      <view class="hud-stats">
+        <view class="hud-stat" wx:if="{{answerMode !== 'follow'}}">
+          <text class="hud-stat-v">{{hitCount}}</text>
+          <text class="hud-stat-k">命中</text>
+        </view>
+        <view class="hud-stat">
+          <text class="hud-stat-v">{{timeLeft}}</text>
+          <text class="hud-stat-k">秒</text>
+        </view>
+      </view>
+    </view>
+
+    <view wx:if="{{answerMode === 'follow'}}" class="follow-bar follow-{{followState}}">
+      <text class="follow-dot"></text>
+      <text>{{followText || '请按住目标数字'}}</text>
+    </view>
+
+    <canvas
+      type="2d"
+      id="trackCanvas"
+      class="stage-canvas"
+      disable-scroll
+      bindtouchstart="onTouchStart"
+      catchtouchmove="onTouchMove"
+      bindtouchend="onTouchEnd"
+      bindtouchcancel="onTouchCancel"
+    ></canvas>
+
+    <view class="hint {{errorTip ? 'hint-error' : ''}}">{{errorTip ? errorTip : (answerMode === 'follow' ? '按住目标数字，外圈变绿表示跟住了' : '点击移动中的目标数字')}}</view>
+    <view class="hint-sub">{{level.name}} · {{level.trackTypeText}} · {{answerModeName}}模式</view>
+  </block>
+</view>

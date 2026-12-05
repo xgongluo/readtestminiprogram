@@ -1,51 +1,221 @@
 <!--pages/result/index.wxml-->
 <view class="page" wx:if="{{report}}">
-  <view class="hero">
-    <view class="done-badge">已完成</view>
-    <view class="hero-time">{{timeText}}<text class="unit">秒</text></view>
-    <view class="hero-sub">{{report.levelName}} · {{report.rows}} × {{report.cols}} · 共 {{report.totalCells}} 个数字</view>
-  </view>
-
-  <view class="stat-grid">
-    <view class="stat" wx:for="{{metrics}}" wx:key="label">
-      <view class="stat-value">{{item.value}}</view>
-      <view class="stat-label">{{item.label}}</view>
+  <block wx:if="{{report.mode == 'schulte'}}">
+    <view class="hero">
+      <view class="done-badge">已完成</view>
+      <view class="hero-time">{{timeText}}<text class="unit">秒</text></view>
+      <view class="hero-sub">{{report.levelName}} · {{report.rows}} × {{report.cols}} · 共 {{report.totalCells}} 个数字</view>
     </view>
-  </view>
 
-  <view class="card">
-    <view class="card-title">本次评级</view>
-    <view class="overall overall-{{overall}}">
-      <text class="overall-text">{{overallText}}</text>
-      <text class="overall-label">综合</text>
-    </view>
-    <view class="rating" wx:for="{{ratings}}" wx:key="label">
-      <text class="rating-label">{{item.label}}</text>
-      <text class="rating-pill rating-{{item.level}}">{{item.text}}</text>
-    </view>
-    <view class="rating-note">评级基于内置示例阈值，正式常模校准后才会用于结论输出。</view>
-  </view>
-
-  <view class="card">
-    <view class="card-title">过程指标</view>
-    <view class="kv"><text class="kv-k">跳读次数</text><text class="kv-v">{{report.skipCount}} 次</text></view>
-    <view class="kv"><text class="kv-k">回视次数</text><text class="kv-v">{{report.regressionCount}} 次</text></view>
-    <view class="kv"><text class="kv-k">错误次数</text><text class="kv-v">{{report.errorCount}} 次</text></view>
-    <view class="kv"><text class="kv-k">正确率</text><text class="kv-v">{{accuracyPct}}</text></view>
-  </view>
-
-  <view class="card" wx:if="{{report.errorCount > 0}}">
-    <view class="card-title">错误位置</view>
-    <view class="chips">
-      <view class="chip" wx:for="{{errorChips}}" wx:key="id">
-        <view class="chip-main">
-          <text class="chip-text">{{item.text}}</text>
-          <text class="chip-tag">{{item.detail}}</text>
-        </view>
-        <view class="chip-hint">{{item.hint}}</view>
+    <view class="stat-grid">
+      <view class="stat" wx:for="{{metrics}}" wx:key="label">
+        <view class="stat-value">{{item.value}}</view>
+        <view class="stat-label">{{item.label}}</view>
       </view>
     </view>
-  </view>
+
+    <view class="card">
+      <view class="card-title">本次评级</view>
+      <view class="overall overall-{{overall}}">
+        <text class="overall-text">{{overallText}}</text>
+        <text class="overall-label">综合</text>
+      </view>
+      <view class="rating" wx:for="{{ratings}}" wx:key="label">
+        <text class="rating-label">{{item.label}}</text>
+        <text class="rating-pill rating-{{item.level}}">{{item.text}}</text>
+      </view>
+      <view class="rating-note">评级基于内置示例阈值，正式常模校准后才会用于结论输出。</view>
+    </view>
+
+    <view class="card">
+      <view class="card-title">过程指标</view>
+      <view class="kv"><text class="kv-k">跳读次数</text><text class="kv-v">{{report.skipCount}} 次</text></view>
+      <view class="kv"><text class="kv-k">回视次数</text><text class="kv-v">{{report.regressionCount}} 次</text></view>
+      <view class="kv"><text class="kv-k">错误次数</text><text class="kv-v">{{report.errorCount}} 次</text></view>
+      <view class="kv"><text class="kv-k">正确率</text><text class="kv-v">{{accuracyPct}}</text></view>
+    </view>
+
+    <view class="card" wx:if="{{report.errorCount > 0}}">
+      <view class="card-title">错误位置</view>
+      <view class="chips">
+        <view class="chip" wx:for="{{errorChips}}" wx:key="id">
+          <view class="chip-main">
+            <text class="chip-text">{{item.text}}</text>
+            <text class="chip-tag">{{item.detail}}</text>
+          </view>
+          <view class="chip-hint">{{item.hint}}</view>
+        </view>
+      </view>
+    </view>
+  </block>
+
+  <block wx:elif="{{report.mode == 'track-click'}}">
+    <view class="hero">
+      <view class="done-badge">已完成</view>
+      <view class="hero-time">{{timeText}}<text class="unit">秒</text></view>
+      <view class="hero-sub">{{report.levelName}} · {{report.trackTypeText}} · 目标 {{report.targetDigit}} · {{report.answerModeText}}</view>
+    </view>
+
+    <view class="stat-grid">
+      <view class="stat" wx:for="{{metrics}}" wx:key="label">
+        <view class="stat-value">{{item.value}}</view>
+        <view class="stat-label">{{item.label}}</view>
+      </view>
+    </view>
+
+    <view class="card">
+      <view class="card-title">本次评级</view>
+      <view class="overall overall-{{overall}}">
+        <text class="overall-text">{{overallText}}</text>
+        <text class="overall-label">综合</text>
+      </view>
+      <view class="rating" wx:for="{{ratings}}" wx:key="label">
+        <text class="rating-label">{{item.label}}</text>
+        <text class="rating-pill rating-{{item.level}}">{{item.text}}</text>
+      </view>
+      <view class="rating-note">评级基于内置示例阈值，正式常模校准后才会用于结论输出。本模块仅记录触控行为，未采集摄像头画面。</view>
+    </view>
+
+    <view class="card">
+      <view class="card-title">过程指标</view>
+      <view class="kv" wx:for="{{trackRows}}" wx:key="label">
+        <text class="kv-k">{{item.label}}</text>
+        <text class="kv-v">{{item.value}}</text>
+      </view>
+    </view>
+
+    <view class="card card-quiet">
+      <view class="quiet-text">命中 {{report.hitCount}} 次 · 脱靶 {{report.missCount}} 次 · 采样 {{report.samples.length}} 帧</view>
+    </view>
+  </block>
+
+  <block wx:elif="{{report.mode == 'figure-mirror'}}">
+    <view class="hero">
+      <view class="done-badge">已完成</view>
+      <view class="hero-time">{{timeText}}<text class="unit">秒</text></view>
+      <view class="hero-sub">{{report.levelName}} · 共 {{report.totalTrials}} 题 · 左右镜像 {{report.mirrorStats.total}} 题</view>
+    </view>
+
+    <view class="stat-grid">
+      <view class="stat" wx:for="{{metrics}}" wx:key="label">
+        <view class="stat-value">{{item.value}}</view>
+        <view class="stat-label">{{item.label}}</view>
+      </view>
+    </view>
+
+    <view class="card">
+      <view class="card-title">本次评级</view>
+      <view class="overall overall-{{overall}}">
+        <text class="overall-text">{{overallText}}</text>
+        <text class="overall-label">综合</text>
+      </view>
+      <view class="rating" wx:for="{{ratings}}" wx:key="label">
+        <text class="rating-label">{{item.label}}</text>
+        <text class="rating-pill rating-{{item.level}}">{{item.text}}</text>
+      </view>
+      <view class="rating-note">评级基于内置示例阈值，正式常模校准后才会用于结论输出。</view>
+    </view>
+
+    <view class="card">
+      <view class="card-title">题型表现</view>
+      <view class="kv" wx:for="{{figureRelationRows}}" wx:key="label">
+        <text class="kv-k">{{item.label}}</text>
+        <text class="kv-v">{{item.value}}</text>
+      </view>
+    </view>
+
+    <view class="card">
+      <view class="card-title">分类表现</view>
+      <view class="kv" wx:for="{{figureCategoryRows}}" wx:key="label">
+        <text class="kv-k">{{item.label}}</text>
+        <text class="kv-v">{{item.value}}</text>
+      </view>
+    </view>
+
+    <view class="card">
+      <view class="card-title">过程指标</view>
+      <view class="kv" wx:for="{{figureRows}}" wx:key="label">
+        <text class="kv-k">{{item.label}}</text>
+        <text class="kv-v">{{item.value}}</text>
+      </view>
+    </view>
+
+    <view class="card" wx:if="{{report.errorCount > 0}}">
+      <view class="card-title">错误明细</view>
+      <view class="chips">
+        <view class="chip" wx:for="{{errorChips}}" wx:key="id">
+          <view class="chip-main">
+            <text class="chip-text">{{item.text}}</text>
+            <text class="chip-tag">{{item.detail}}</text>
+          </view>
+          <view class="chip-hint">{{item.hint}}</view>
+        </view>
+      </view>
+      <view class="rating-note">左右混淆率 = 镜像对判为「否」的比例；镜像误判率 = 非镜像对判为「是」的比例。</view>
+    </view>
+
+    <view class="card card-quiet">
+      <view class="quiet-text">错误类型：左右混淆（漏判镜像）、镜像误判（同图判是）、翻转轴混淆（上下翻转判是）、旋转误判（180° 旋转判是）。</view>
+    </view>
+  </block>
+
+  <block wx:else>
+    <view class="hero">
+      <view class="done-badge">已完成</view>
+      <view class="hero-time">{{timeText}}<text class="unit">秒</text></view>
+      <view class="hero-sub">{{report.levelName}} · {{report.digitLength}} 位数字 · 共 {{report.totalTrials}} 题</view>
+    </view>
+
+    <view class="stat-grid">
+      <view class="stat" wx:for="{{metrics}}" wx:key="label">
+        <view class="stat-value">{{item.value}}</view>
+        <view class="stat-label">{{item.label}}</view>
+      </view>
+    </view>
+
+    <view class="card">
+      <view class="card-title">本次评级</view>
+      <view class="overall overall-{{overall}}">
+        <text class="overall-text">{{overallText}}</text>
+        <text class="overall-label">综合</text>
+      </view>
+      <view class="rating" wx:for="{{ratings}}" wx:key="label">
+        <text class="rating-label">{{item.label}}</text>
+        <text class="rating-pill rating-{{item.level}}">{{item.text}}</text>
+      </view>
+      <view class="rating-note">评级基于内置示例阈值，正式常模校准后才会用于结论输出。</view>
+    </view>
+
+    <view class="card">
+      <view class="card-title">题型表现</view>
+      <view class="kv" wx:for="{{mirrorModeRows}}" wx:key="label">
+        <text class="kv-k">{{item.label}}</text>
+        <text class="kv-v">{{item.value}}</text>
+      </view>
+    </view>
+
+    <view class="card">
+      <view class="card-title">过程指标</view>
+      <view class="kv" wx:for="{{mirrorRows}}" wx:key="label">
+        <text class="kv-k">{{item.label}}</text>
+        <text class="kv-v">{{item.value}}</text>
+      </view>
+    </view>
+
+    <view class="card" wx:if="{{report.errorCount > 0}}">
+      <view class="card-title">错误明细</view>
+      <view class="chips">
+        <view class="chip" wx:for="{{errorChips}}" wx:key="id">
+          <view class="chip-main">
+            <text class="chip-text">{{item.text}}</text>
+            <text class="chip-tag">{{item.detail}}</text>
+          </view>
+          <view class="chip-hint">{{item.hint}}</view>
+        </view>
+      </view>
+      <view class="rating-note">错误类型按受试者所选干扰项归类：整串逆序为顺序颠倒，左右两半对调为左右混淆，2/5、6/9 等数字读反为镜像误判。</view>
+    </view>
+  </block>
 
   <view class="card card-quiet">
     <view class="quiet-text">本次结果未保存到云端，退出后不可查看。</view>
