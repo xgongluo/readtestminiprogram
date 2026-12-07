@@ -159,6 +159,76 @@
     </view>
   </block>
 
+  <block wx:elif="{{report.mode == 'glyph-mirror'}}">
+    <view class="hero">
+      <view class="done-badge">已完成</view>
+      <view class="hero-time">{{timeText}}<text class="unit">秒</text></view>
+      <view class="hero-sub">{{report.levelName}} · {{report.instructionModeName}} · 共 {{report.totalTrials}} 题</view>
+    </view>
+
+    <view class="stat-grid">
+      <view class="stat" wx:for="{{metrics}}" wx:key="label">
+        <view class="stat-value">{{item.value}}</view>
+        <view class="stat-label">{{item.label}}</view>
+      </view>
+    </view>
+
+    <view class="card">
+      <view class="card-title">本次评级</view>
+      <view class="overall overall-{{overall}}">
+        <text class="overall-text">{{overallText}}</text>
+        <text class="overall-label">综合</text>
+      </view>
+      <view class="rating" wx:for="{{ratings}}" wx:key="label">
+        <text class="rating-label">{{item.label}}</text>
+        <text class="rating-pill rating-{{item.level}}">{{item.text}}</text>
+      </view>
+      <view class="rating-note">评级基于内置示例阈值，正式常模校准后才会用于结论输出。</view>
+    </view>
+
+    <view class="card">
+      <view class="card-title">指令表现</view>
+      <view class="kv" wx:for="{{glyphInstructionRows}}" wx:key="label">
+        <text class="kv-k">{{item.label}}</text>
+        <text class="kv-v glyph-kv-v">{{item.value}}</text>
+      </view>
+    </view>
+
+    <view class="card">
+      <view class="card-title">字符类型</view>
+      <view class="kv" wx:for="{{glyphPoolRows}}" wx:key="label">
+        <text class="kv-k">{{item.label}}</text>
+        <text class="kv-v glyph-kv-v">{{item.value}}</text>
+      </view>
+    </view>
+
+    <view class="card">
+      <view class="card-title">过程指标</view>
+      <view class="kv" wx:for="{{glyphRows}}" wx:key="label">
+        <text class="kv-k">{{item.label}}</text>
+        <text class="kv-v glyph-kv-v">{{item.value}}</text>
+      </view>
+    </view>
+
+    <view class="card" wx:if="{{report.errorCount > 0}}">
+      <view class="card-title">错误明细</view>
+      <view class="chips">
+        <view class="chip" wx:for="{{errorChips}}" wx:key="id">
+          <view class="chip-main">
+            <text class="chip-text">{{item.text}}</text>
+            <text class="chip-tag">{{item.detail}}</text>
+          </view>
+          <view class="chip-hint">{{item.hint}}</view>
+        </view>
+      </view>
+      <view class="rating-note">镜像误选 / 正像误选指选中了标准本身的镜像 / 正像；字符混淆指选错字符。</view>
+    </view>
+
+    <view class="card card-quiet">
+      <view class="quiet-text">两种指令分别考察正像身份匹配与左右镜像辨别；反应时为每题刺激呈现到点击的时间。</view>
+    </view>
+  </block>
+
   <block wx:else>
     <view class="hero">
       <view class="done-badge">已完成</view>

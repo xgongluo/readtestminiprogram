@@ -1,10 +1,12 @@
 // pages/result/index.js
 // 展示本次评估结果。当前版本不落库，结果仅从 globalData 读取。
-// 支持三种题型：数字顺序点击（schulte）、动态数字追踪点击（track-click）、
-// 倒序 / 镜像数字阅读（digit-mirror）。
+// 支持数字顺序点击（schulte）、动态数字追踪点击（track-click）、
+// 倒序 / 镜像数字阅读（digit-mirror）、镜像图形判断（figure-mirror）与
+// 镜像数字 / 字母匹配（glyph-mirror）。
 
 const { TYPE_TEXT } = require("../../utils/mirror-config");
 const { ERROR_TEXT } = require("../../utils/figure-config");
+const { ERROR_TEXT: GLYPH_ERROR_TEXT } = require("../../utils/glyph-mirror-config");
 
 const SEVERITY = { good: 0, fair: 1, risk: 2 };
 const LABELS = { good: "良好", fair: "一般", risk: "需关注" };
@@ -37,6 +39,13 @@ const THRESHOLDS = {
     falseMirror: { good: 10, fair: 30 },
     orientationError: { good: 10, fair: 30 },
     rtMs: { good: 2400, fair: 3800 },
+  },
+  // 镜像数字 / 字母匹配。错误类阈值为百分比，反应时为毫秒
+  glyphMirror: {
+    accuracyError: { good: 10, fair: 25 },
+    rtMs: { good: 2200, fair: 3600 },
+    sameError: { good: 10, fair: 25 },
+    mirrorError: { good: 10, fair: 30 },
   },
 };
 
@@ -73,12 +82,39 @@ function fmtPct(ratio) {
   return Math.round(ratio * 100) + "%";
 }
 
+function statFor(stats, id) {
+  const list = stats || [];
+  for (let i = 0; i < list.length; i++) {
+    if (list[i].id === id) return list[i];
+  }
+  return { id: id, name: "", total: 0, correct: 0, accuracy: null, meanRtMs: null };
+}
+
+function statErrorPct(stat) {
+  if (!stat || !stat.total || stat.accuracy == null) return null;
+  return (1 - stat.accuracy) * 100;
+}
+
+function statValue(stat) {
+  if (!stat || !stat.total) return "—";
+  return (
+    stat.correct +
+    "/" +
+    stat.total +
+    "（" +
+    fmtPct(stat.accuracy) +
+    "） · " +
+    fmtSec(stat.meanRtMs, 2)
+  );
+}
+
 Page({
   data: {
     report: null,
     isTrack: false,
     isMirror: false,
     isFigureMirror: false,
+    isGlyphMirror: false,
     timeText: "0.0",
     accuracyPct: "100%",
     metrics: [],
@@ -92,6 +128,9 @@ Page({
     figureRows: [],
     figureCategoryRows: [],
     figureRelationRows: [],
+    glyphRows: [],
+    glyphInstructionRows: [],
+    glyphPoolRows: [],
   },
 
   onLoad() {
@@ -109,6 +148,11 @@ Page({
 
     if (report.mode === "figure-mirror") {
       this.loadFigureMirrorReport(report);
+      return;
+    }
+
+    if (report.mode === "glyph-mirror") {
+      this.loadGlyphMirrorReport(report);
       return;
     }
 
@@ -343,6 +387,141 @@ Page({
       overall,
       overallText: LABELS[overall],
       trackRows: rows,
+    });
+  },
+
+  loadGlyphMirrorReport(report) {
+    const total = report.totalTrials || 0;
+    const errorTypes = report.errorTypes || {};
+    const same = statFor(report.instructionStats, "same");
+    const mirror = statFor(report.instructionStats, "mirror");
+
+    const accuracyLevel = rate(
+      total ? (1 - report.accuracy) * 100 : 100,
+      THRESHOLDS.glyphMirror.accuracyError
+    );
+    const speedLevel = rate(report.meanRtMs, THRESHOLDS.glyphMirror.rtMs);
+
+    const ratings = [
+      {
+        label: "匹配正确率",
+        level: accuracyLevel,
+        text: LABELS[accuracyLevel],
+      },
+      { label: "反应速度", level: speedLevel, text: LABELS[speedLevel] },
+    ];
+
+    if (same.total) {
+      const level = rate(
+        statErrorPct(same),
+        THRESHOLDS.glyphMirror.sameError
+      );
+      ratings.push({ label: "正像匹配", level: level, text: LABELS[level] });
+    }
+    if (mirror.total) {
+      const level = rate(
+        statErrorPct(mirror),
+        THRESHOLDS.glyphMirror.mirrorError
+      );
+      ratings.push({ label: "镜像辨别", level: level, text: LABELS[level] });
+    }
+
+    const overall = worstLevel(
+      ratings.map(function (item) {
+        return item.level;
+      })
+    );
+
+    const metrics = [
+      { label: "正确率", value: fmtPct(report.accuracy) },
+      { label: "平均反应时", value: fmtSec(report.meanRtMs, 2) },
+      {
+        label: "找正像正确率",
+        value: same.total ? fmtPct(same.accuracy) : "—",
+      },
+      {
+        label: "找镜像正确率",
+        value: mirror.total ? fmtPct(mirror.accuracy) : "—",
+      },
+    ];
+
+    const glyphRows = [
+      { label: "正确题数", value: report.correctCount + " / " + total },
+      { label: "错误题数", value: report.errorCount + " 次" },
+      {
+        label: "镜像误选",
+        value: (errorTypes.mirrorChosen || 0) + " 次",
+      },
+      {
+        label: "正像误选",
+        value: (errorTypes.normalChosen || 0) + " 次",
+      },
+      {
+        label: "字符混淆",
+        value: (errorTypes.identity || 0) + " 次",
+      },
+      { label: "平均反应时", value: fmtSec(report.meanRtMs, 2) },
+      { label: "中位反应时", value: fmtSec(report.medianRtMs, 2) },
+      {
+        label: "正确题平均反应",
+        value: fmtSec(report.meanCorrectRtMs, 2),
+      },
+      {
+        label: "反应时波动",
+        value:
+          report.rtCv != null ? Math.round(report.rtCv * 100) + "%" : "—",
+      },
+      { label: "总用时", value: fmtSec(report.durationMs, 1) },
+    ];
+
+    const glyphInstructionRows = (report.instructionStats || [])
+      .filter(function (item) {
+        return item.total > 0;
+      })
+      .map(function (item) {
+        return { label: item.name, value: statValue(item) };
+      });
+
+    const glyphPoolRows = (report.poolStats || []).map(function (item) {
+      return { label: item.poolText, value: statValue(item) };
+    });
+
+    const errorChips = (report.trials || [])
+      .filter(function (trial) {
+        return !trial.correct;
+      })
+      .map(function (trial, index) {
+        return {
+          id: index,
+          text: "第" + trial.index + "题 · " + trial.instructionText,
+          detail: GLYPH_ERROR_TEXT[trial.errorType] || "判断错误",
+          hint:
+            "标准 " +
+            trial.target +
+            "（正像） · 你选了" +
+            trial.chosenText +
+            " · 正确为" +
+            trial.correctText,
+        };
+      });
+
+    this.setData({
+      report,
+      isTrack: false,
+      isMirror: false,
+      isFigureMirror: false,
+      isGlyphMirror: true,
+      timeText:
+        report.durationMs != null ? toSeconds(report.durationMs, 1) : "—",
+      accuracyPct: fmtPct(report.accuracy),
+      metrics,
+      ratings,
+      overall,
+      overallText: LABELS[overall],
+      errorChips,
+      glyphRows,
+      glyphInstructionRows,
+      glyphPoolRows,
     });
   },
 
@@ -685,6 +864,19 @@ Page({
         url:
           "/pages/figure-mirror/index" +
           (report.levelId ? "?level=" + report.levelId : ""),
+      });
+      return;
+    }
+    if (report && report.mode === "glyph-mirror") {
+      const params = [];
+      if (report.levelId) params.push("level=" + report.levelId);
+      if (report.instructionMode) {
+        params.push("instruction=" + report.instructionMode);
+      }
+      wx.redirectTo({
+        url:
+          "/pages/glyph-mirror/index" +
+          (params.length ? "?" + params.join("&") : ""),
       });
       return;
     }

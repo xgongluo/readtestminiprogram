@@ -7,6 +7,9 @@
 const assert = require("assert");
 const path = require("path");
 const { classifyError } = require("../miniprogram/utils/figure-engine");
+const {
+  classifyError: classifyGlyphError,
+} = require("../miniprogram/utils/glyph-mirror-engine");
 
 const ROOT = path.join(__dirname, "..");
 
@@ -594,6 +597,151 @@ async function runFigureResult(env, report) {
   assert.ok(last.url.indexOf("level=F2") > 0);
 }
 
+async function runGlyphTrial(env) {
+  const config = loadPageConfig(
+    path.join("miniprogram", "pages", "glyph-mirror", "index.js")
+  );
+  const page = createPage(config);
+  page.onLoad({ level: "G4", instruction: "mixed" });
+  assert.strictEqual(page.data.level.id, "G4");
+  assert.strictEqual(page.data.instructionMode.id, "mixed");
+  assert.strictEqual(page.data.level.options, 6);
+
+  page.onStart();
+  page.clearCountdown();
+  page.beginRun();
+  assert.strictEqual(page.data.phase, "running");
+  assert.ok(page._plan.length > 0, "glyph plan should not be empty");
+
+  const plan = page._plan;
+  let expectedCorrect = 0;
+  const expectedTypes = {
+    mirrorChosen: 0,
+    normalChosen: 0,
+    identity: 0,
+  };
+
+  for (let i = 0; i < plan.length; i++) {
+    const trial = plan[i];
+    assert.strictEqual(page.data.trialIndex, i);
+    assert.strictEqual(page.data.trial.target, trial.target);
+    assert.strictEqual(page.data.options.length, 6);
+    assert.strictEqual(page.data.instructionText, trial.instructionText);
+
+    let idx = trial.correctIndex;
+    if (i % 4 === 1 || i % 4 === 3) {
+      const wrongIndexes = [];
+      trial.options.forEach(function (option, optionIndex) {
+        if (optionIndex !== trial.correctIndex) wrongIndexes.push(optionIndex);
+      });
+      // 交替选择「标准本身的镜像 / 正像」与普通干扰项，覆盖各类错误
+      const trap = wrongIndexes.filter(function (optionIndex) {
+        const option = trial.options[optionIndex];
+        return option.char === trial.target;
+      });
+      idx =
+        i % 4 === 1 && trap.length
+          ? trap[0]
+          : wrongIndexes[wrongIndexes.length - 1];
+    }
+
+    if (idx === trial.correctIndex) {
+      expectedCorrect += 1;
+    } else {
+      const type = classifyGlyphError(trial, trial.options[idx]);
+      assert.ok(type, "wrong option should have an error type");
+      expectedTypes[type] += 1;
+    }
+
+    page._shownAt = Date.now() - (320 + i * 7);
+    page._lastTapAt = 0;
+    page.onOptionTap({ currentTarget: { dataset: { idx: idx } } });
+    assert.strictEqual(page.data.answered, true);
+    assert.strictEqual(page.data.selectedIndex, idx);
+    if (page._feedbackTimer) {
+      clearTimeout(page._feedbackTimer);
+      page._feedbackTimer = null;
+    }
+    page.nextTrial();
+  }
+
+  await sleep(20);
+  const report = app.globalData.lastResult;
+  assert.ok(report, "glyph report should be written");
+  assert.strictEqual(report.mode, "glyph-mirror");
+  assert.strictEqual(report.levelId, "G4");
+  assert.strictEqual(report.levelOptions, 6);
+  assert.strictEqual(report.instructionMode, "mixed");
+  assert.strictEqual(report.instructionModeName, "混合指令");
+  assert.strictEqual(report.totalTrials, plan.length);
+  assert.strictEqual(report.correctCount, expectedCorrect);
+  assert.strictEqual(report.errorCount, plan.length - expectedCorrect);
+  assert.deepStrictEqual(report.errorTypes, expectedTypes);
+  assert.strictEqual(report.instructionStats.length, 2);
+  assert.strictEqual(report.poolStats.length, 2);
+  assert.strictEqual(report.trials.length, plan.length);
+  assert.ok(report.meanRtMs != null && report.meanRtMs > 0);
+  assert.ok(report.durationMs >= 0);
+  assert.strictEqual(page.data.phase, "done");
+
+  page.onUnload();
+  return report;
+}
+
+async function runGlyphInterrupt(env) {
+  const config = loadPageConfig(
+    path.join("miniprogram", "pages", "glyph-mirror", "index.js")
+  );
+  const page = createPage(config);
+  page.onLoad({});
+  page.onStart();
+  page.clearCountdown();
+  page.beginRun();
+  assert.strictEqual(page.data.phase, "running");
+
+  page.onHide();
+  assert.strictEqual(page._interrupted, true);
+  page.onShow();
+  assert.strictEqual(page.data.phase, "intro");
+  assert.strictEqual(page.data.trial, null);
+  assert.strictEqual(page._finished, true);
+
+  const toast = env.toasts[env.toasts.length - 1];
+  assert.ok(toast && toast.title.indexOf("中断") >= 0, "应提示本次已中断");
+  page.onUnload();
+}
+
+async function runGlyphResult(env, report) {
+  const config = loadPageConfig(
+    path.join("miniprogram", "pages", "result", "index.js")
+  );
+
+  app.globalData.lastResult = report;
+  const page = createPage(config);
+  page.onLoad();
+
+  assert.strictEqual(page.data.isGlyphMirror, true);
+  assert.strictEqual(page.data.isMirror, false);
+  assert.strictEqual(page.data.isFigureMirror, false);
+  assert.strictEqual(page.data.isTrack, false);
+  assert.strictEqual(page.data.metrics.length, 4);
+  assert.strictEqual(page.data.ratings.length, 4);
+  assert.ok(page.data.accuracyPct.indexOf("%") > 0);
+  assert.strictEqual(page.data.glyphInstructionRows.length, 2);
+  assert.strictEqual(page.data.glyphPoolRows.length, 2);
+  assert.ok(page.data.glyphRows.length >= 10);
+  assert.strictEqual(page.data.errorChips.length, report.errorCount);
+
+  page.onRetry();
+  const last = env.redirects[env.redirects.length - 1];
+  assert.ok(
+    last && last.url.indexOf("/pages/glyph-mirror/index") === 0,
+    "unexpected retry redirect: " + JSON.stringify(last)
+  );
+  assert.ok(last.url.indexOf("level=G4") > 0);
+  assert.ok(last.url.indexOf("instruction=mixed") > 0);
+}
+
 async function main() {
   const env = createEnv("ios");
 
@@ -640,6 +788,16 @@ async function main() {
 
   await runFigureResult(figureEnv, figureReport);
   console.log("ok   figure mirror result page");
+
+  const glyphEnv = createEnv("ios");
+  const glyphReport = await runGlyphTrial(glyphEnv);
+  console.log("ok   glyph mirror trial");
+
+  await runGlyphInterrupt(glyphEnv);
+  console.log("ok   glyph mirror interrupt");
+
+  await runGlyphResult(glyphEnv, glyphReport);
+  console.log("ok   glyph mirror result page");
 
   console.log("\nsmoke tests passed");
 }

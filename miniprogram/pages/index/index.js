@@ -4,6 +4,7 @@ const ROUTES = {
   "track-click": "/pages/track-click/index",
   "digit-mirror": "/pages/digit-mirror/index",
   "figure-mirror": "/pages/figure-mirror/index",
+  "glyph-mirror": "/pages/glyph-mirror/index",
 };
 
 function routeFor(id) {
@@ -46,6 +47,14 @@ Page({
         enabled: true,
       },
       {
+        id: "glyph-mirror",
+        name: "镜像数字/字母匹配",
+        desc: "先看标准字符，再按「找正像 / 找镜像」指令点出匹配项，评估镜像辨别与字符身份判断",
+        meta: "数字 / 字母 · 4–6 选 1 · 两种指令",
+        tag: "可开始",
+        enabled: true,
+      },
+      {
         id: "placeholder",
         name: "更多评估模块",
         desc: "词汇识别、阅读流畅度等模块开发中",
@@ -54,7 +63,7 @@ Page({
         enabled: false,
       },
     ],
-    version: "v0.4.0",
+    version: "v0.5.0",
   },
 
   onModuleTap(e) {

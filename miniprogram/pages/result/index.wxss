@@ -171,6 +171,11 @@
   font-weight: 500;
 }
 
+.glyph-kv-v {
+  max-width: 68%;
+  text-align: right;
+}
+
 .chips {
   display: flex;
   flex-wrap: wrap;

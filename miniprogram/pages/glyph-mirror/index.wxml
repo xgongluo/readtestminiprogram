@@ -1,0 +1,148 @@
+<!--pages/glyph-mirror/index.wxml-->
+<view class="page">
+  <block wx:if="{{phase === 'intro'}}">
+    <view class="hero">
+      <view class="hero-title">镜像数字/字母匹配</view>
+      <view class="hero-desc">先看顶部标准字符，再按当前指令从候选里点出匹配项。指令分为「找正像」和「找镜像」，考察镜像辨别与字符身份判断。</view>
+    </view>
+
+    <view class="card">
+      <view class="card-title">任务规则</view>
+      <view class="rule">
+        <text class="rule-no">1</text>
+        <text class="rule-text">每题顶部只有一个正像标准字符，所有候选都由它或相似字符翻转而来。</text>
+      </view>
+      <view class="rule">
+        <text class="rule-no">2</text>
+        <text class="rule-text">找正像：选出方向不变、与标准完全相同的字符。</text>
+      </view>
+      <view class="rule">
+        <text class="rule-no">3</text>
+        <text class="rule-text">找镜像：选出标准沿竖直轴左右翻转后的样子。</text>
+      </view>
+      <view class="rule">
+        <text class="rule-no">4</text>
+        <text class="rule-text">每题只有一个正确项，点击后自动进入下一题；尽量又快又准。</text>
+      </view>
+    </view>
+
+    <view class="card">
+      <view class="card-title">指令设置</view>
+      <view class="modes">
+        <view
+          class="mode {{instructionModeIndex === index ? 'mode-active' : ''}}"
+          wx:for="{{instructionModes}}"
+          wx:key="id"
+          data-index="{{index}}"
+          bindtap="onSelectInstruction"
+        >
+          <view class="mode-name">{{item.name}}</view>
+          <view class="mode-summary">{{item.summary}}</view>
+        </view>
+      </view>
+    </view>
+
+    <view class="card">
+      <view class="card-title">选择难度</view>
+      <view class="levels">
+        <view
+          class="level {{levelIndex === index ? 'level-active' : ''}}"
+          wx:for="{{levels}}"
+          wx:key="id"
+          data-index="{{index}}"
+          bindtap="onSelectLevel"
+        >
+          <view class="level-name">{{item.name}}</view>
+          <view class="level-summary">{{item.summary}}</view>
+        </view>
+      </view>
+    </view>
+
+    <view class="card">
+      <view class="card-title">示例</view>
+      <view class="example-row">
+        <text class="example-tag">标准</text>
+        <text class="example-glyph">R</text>
+        <text class="example-note-text">正像，未翻转</text>
+      </view>
+      <view class="example-row">
+        <text class="example-tag">找正像</text>
+        <text class="example-glyph">R</text>
+        <text class="example-note-text">点击方向相同的 R</text>
+      </view>
+      <view class="example-row">
+        <text class="example-tag">找镜像</text>
+        <text class="example-glyph example-flipped">R</text>
+        <text class="example-note-text">点击左右翻转后的 R</text>
+      </view>
+    </view>
+
+    <view class="card">
+      <view class="card-title">记录指标</view>
+      <view class="note-text">选择正确率 · 平均 / 中位反应时 · 分指令正确率与反应时 · 错误类型（镜像误选 / 正像误选 / 字符混淆）</view>
+    </view>
+
+    <button class="btn-primary" bindtap="onStart">开始评估</button>
+    <view class="foot-note">本模块结果仅在本次查看，不保存到云端</view>
+  </block>
+
+  <block wx:elif="{{phase === 'ready'}}">
+    <view class="countdown-wrap">
+      <view class="countdown-label">准备</view>
+      <view class="countdown-num {{countdown === '开始' ? 'countdown-num-text' : ''}}">{{countdown}}</view>
+      <view class="countdown-hint">看清顶部指令，看到「开始」后作答</view>
+    </view>
+  </block>
+
+  <block wx:else>
+    <view class="hud">
+      <text class="hud-progress">第 {{trialIndex + 1}} / {{totalTrials}} 题</text>
+      <text class="hud-correct">{{correctCount}} 题正确</text>
+    </view>
+
+    <view class="instruction-bar">
+      <view class="cue cue-{{instructionId}}">
+        <text class="cue-label">指令</text>
+        <text class="cue-text">{{instructionText}}</text>
+      </view>
+      <text class="cue-rule">{{instructionRule}}</text>
+    </view>
+
+    <view class="target-card">
+      <view class="target-top">
+        <text class="target-label">标准</text>
+        <text class="target-pool">{{trial.poolText}}</text>
+      </view>
+      <view class="target-stage">
+        <text class="target-glyph">{{trial.target}}</text>
+      </view>
+      <view class="target-prompt">{{instructionPrompt}}</view>
+    </view>
+
+    <view class="options cols-{{optionCols}}">
+      <view
+        class="option-item {{answered && index === correctIndex ? 'option-correct' : ''}} {{answered && index === selectedIndex && index !== correctIndex ? 'option-wrong' : ''}} {{answered && index !== correctIndex && index !== selectedIndex ? 'option-dim' : ''}}"
+        wx:for="{{options}}"
+        wx:key="id"
+        data-idx="{{index}}"
+        bindtap="onOptionTap"
+      >
+        <text
+          class="option-glyph {{item.mirrored ? 'glyph-flipped' : ''}}"
+          style="font-size:{{optionFontSize}}rpx;"
+        >{{item.char}}</text>
+      </view>
+    </view>
+
+    <view class="feedback {{feedbackTone === 'good' ? 'feedback-good' : ''}} {{feedbackTone === 'bad' ? 'feedback-bad' : ''}}">{{feedbackText}}</view>
+
+    <view wx:if="{{phase === 'running' && !answered}}" class="answer-hint">点击你认为匹配的选项</view>
+
+    <view wx:if="{{phase === 'done'}}" class="done-mask">
+      <view class="done-card">
+        <view class="done-title">评估完成</view>
+        <view class="done-sub">正在生成结果…</view>
+      </view>
+    </view>
+  </block>
+</view>

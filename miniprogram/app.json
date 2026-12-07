@@ -5,6 +5,7 @@
     "pages/track-click/index",
     "pages/digit-mirror/index",
     "pages/figure-mirror/index",
+    "pages/glyph-mirror/index",
     "pages/result/index"
   ],
   "entryPagePath": "pages/index/index",
