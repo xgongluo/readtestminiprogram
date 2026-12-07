@@ -1,13 +1,8 @@
 // pages/digit-read/index.js
-// 数字顺序点击阅读测试：数字 1..N 随机分布，受试者按从小到大（1、2、3…）的顺序依次点击。
+// 舒尔特方格：数字 1..N 随机分布，受试者按从小到大（1、2、3…）的顺序依次点击。
 // 记录完成时间、点击间隔、跳读、回视、错误位置，结果暂存于 globalData。
 
-const LEVELS = [
-  { id: "L1", name: "入门", rows: 3, cols: 3, fontSize: 88, summary: "3 × 3 · 1–9" },
-  { id: "L2", name: "标准", rows: 4, cols: 4, fontSize: 68, summary: "4 × 4 · 1–16" },
-  { id: "L3", name: "进阶", rows: 5, cols: 5, fontSize: 54, summary: "5 × 5 · 1–25" },
-  { id: "L4", name: "挑战", rows: 6, cols: 6, fontSize: 44, summary: "6 × 6 · 1–36" },
-];
+const { LEVELS } = require("../../utils/digit-read-config");
 
 const GRID_WIDTH = 702; // rpx，对应 .page 左右各 24rpx 内边距
 const CELL_GAP = 10; // rpx

@@ -1,6 +1,6 @@
 // scripts/test-digit-read-enhanced.js
 // 纯函数自测：node scripts/test-digit-read-enhanced.js
-// 覆盖增强版数字阅读的出题（按数值大小点读）、不规则排版与结果统计。
+// 覆盖数字顺序阅读的出题（按数值大小点读）、方格排版与结果统计。
 
 const assert = require("assert");
 const {
@@ -9,6 +9,7 @@ const {
 } = require("../miniprogram/utils/digit-read-enhanced-config");
 const {
   GRID_WIDTH,
+  GRID_GAP,
   pickValues,
   buildTask,
   computeReport,
@@ -98,11 +99,15 @@ caseRun("engine: 各关卡题目、大小顺序与排版", function () {
 
       assert.strictEqual(task.items.length, level.count, level.id + " 数量");
       assert.strictEqual(task.sequence.length, level.count);
+      assert.ok(task.columns >= 1);
       assert.ok(task.rowCount >= 1);
-      assert.ok(task.rowHeight > 0);
+      assert.ok(task.cellWidth > 0 && task.cellHeight > 0);
+      assert.strictEqual(task.rowHeight, task.cellHeight);
       assert.strictEqual(
         task.height,
-        32 + task.rowCount * task.rowHeight,
+        32 +
+          task.rowCount * task.cellHeight +
+          Math.max(0, task.rowCount - 1) * GRID_GAP,
         "题目区高度"
       );
 
@@ -132,7 +137,12 @@ caseRun("engine: 各关卡题目、大小顺序与排版", function () {
           "x 溢出右侧 " + (item.x + item.width)
         );
         assert.ok(item.y >= 0, "y 溢出顶部");
-        assert.ok(item.width > 0 && item.height > 0);
+        assert.ok(
+          item.y + item.height <= task.height,
+          "y 溢出底部 " + (item.y + item.height)
+        );
+        assert.strictEqual(item.width, task.cellWidth, "格子宽度应一致");
+        assert.strictEqual(item.height, task.cellHeight, "格子高度应一致");
 
         if (prevItem) {
           if (item.row === prevItem.row) {

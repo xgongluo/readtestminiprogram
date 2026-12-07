@@ -11,7 +11,7 @@ const { buildTrials: buildFigureTrials } = require("./figure-engine");
 const { buildTrial: buildGlyphTrial } = require("./glyph-mirror-engine");
 const { LEVELS: TRACK_LEVELS } = require("./track-config");
 
-const GRID_WIDTH = 702; // rpx，与数字顺序点击页一致
+const GRID_WIDTH = 702; // rpx，与舒尔特方格页一致
 const CELL_GAP = 10; // rpx
 
 const RATING_TEXT = { good: "良好", fair: "一般", risk: "需关注" };
@@ -85,9 +85,10 @@ function buildEnhancedItem(config, rng) {
 
 function buildTrackItem(config) {
   const base = findTrackLevel(config.levelId);
-  return {
-    level: Object.assign({}, base, { durationMs: config.durationMs }),
-  };
+  const level = Object.assign({}, base);
+  // 默认沿用专业模式该关卡的时长；只有显式传入 durationMs 时才覆盖。
+  if (config.durationMs != null) level.durationMs = config.durationMs;
+  return { level: level };
 }
 
 function buildMirrorItem(config, rng) {
@@ -161,29 +162,40 @@ const ITEM_BUILDERS = {
   },
 };
 
-// 一次连续测试的完整题目计划：模块列表中的每一项各 1 题。
+// 一次连续测试的完整题目计划。每个模块的题量由 MODULES[].questions 决定，
+// 模块内的多道题连续出现，最后按整场测试的题目顺序统一编号。
 function buildSession(difficulty, rng) {
   if (!difficulty) throw new Error("缺少难度配置");
   const random = toRandom(rng);
+  const items = [];
+
+  MODULES.forEach(function (module, moduleIndex) {
+    const builder = ITEM_BUILDERS[module.type];
+    if (!builder) {
+      throw new Error("连续测试缺少模块出题器：" + module.type);
+    }
+
+    const total = module.questions || 1;
+    for (let questionIndex = 0; questionIndex < total; questionIndex++) {
+      const data = builder(difficulty, random);
+      items.push({
+        index: items.length,
+        moduleIndex: moduleIndex,
+        type: module.type,
+        title: module.title,
+        short: module.short,
+        questionIndex: questionIndex,
+        questionTotal: total,
+        cue: cueFor(module.type, data),
+        data: data,
+      });
+    }
+  });
 
   return {
     difficultyId: difficulty.id,
     difficultyName: difficulty.name,
-    items: MODULES.map(function (module, index) {
-      const builder = ITEM_BUILDERS[module.type];
-      if (!builder) {
-        throw new Error("连续测试缺少模块出题器：" + module.type);
-      }
-      const data = builder(difficulty, random);
-      return {
-        index: index,
-        type: module.type,
-        title: module.title,
-        short: module.short,
-        cue: cueFor(module.type, data),
-        data: data,
-      };
-    }),
+    items: items,
   };
 }
 
@@ -308,10 +320,18 @@ function buildQuickResult(results, difficulty, meta) {
 
   const items = list.map(function (result, index) {
     const desc = describeItem(result, difficulty);
+    const questionTotal = result.questionTotal || 1;
+    const questionIndex = result.questionIndex || 0;
     return {
       index: index + 1,
       type: result.type,
       title: result.title || "",
+      questionIndex: questionIndex,
+      questionTotal: questionTotal,
+      questionLabel:
+        questionTotal > 1
+          ? " · 第 " + (questionIndex + 1) + " / " + questionTotal + " 题"
+          : "",
       durationMs: result.durationMs == null ? null : result.durationMs,
       rating: desc.rating,
       ratingText: desc.ratingText,

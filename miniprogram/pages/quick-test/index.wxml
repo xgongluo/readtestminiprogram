@@ -4,7 +4,7 @@
     <view class="countdown-wrap">
       <view class="countdown-label">连续测试 · {{difficulty.name}}</view>
       <view class="countdown-num {{countdown === '开始' ? 'countdown-num-text' : ''}}">{{countdown}}</view>
-      <view class="countdown-hint">共 {{itemTotal}} 题，每个模块 1 题。看到「开始」后自动进入第 1 题。</view>
+      <view class="countdown-hint">共 {{itemTotal}} 题，按模块顺序连续作答。看到「开始」后自动进入第 1 题。</view>
     </view>
   </block>
 
@@ -32,13 +32,14 @@
     <view class="item-head">
       <text class="item-index">第 {{itemIndex + 1}} / {{itemTotal}} 题</text>
       <text class="item-title">{{item.title}}</text>
+      <text class="item-sub" wx:if="{{item.questionTotal > 1}}">{{item.questionIndex + 1}} / {{item.questionTotal}}</text>
     </view>
 
     <view class="task-cue-wrap">
       <text class="task-cue">{{item.cue}}</text>
     </view>
 
-    <!-- 1. 数字顺序点击 -->
+    <!-- 1. 舒尔特方格 -->
     <block wx:if="{{item.type === 'digit-read'}}">
       <view class="hud">
         <view class="hud-left">
@@ -62,7 +63,7 @@
       <view class="error-tip {{grid.errorTip ? 'error-tip-show' : ''}}">{{grid.errorTip}}</view>
     </block>
 
-    <!-- 2. 数字快速阅读 -->
+    <!-- 2. 数字顺序阅读 -->
     <block wx:elif="{{item.type === 'digit-read-enhanced'}}">
       <view class="hud">
         <view class="hud-left">

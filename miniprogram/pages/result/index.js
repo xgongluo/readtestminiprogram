@@ -1,6 +1,6 @@
 // pages/result/index.js
 // 展示本次评估结果。当前版本不落库，结果仅从 globalData 读取。
-// 支持数字顺序点击（schulte）、数字快速阅读增强版（digit-read-enhanced）、
+// 支持舒尔特方格（schulte）、数字顺序阅读（digit-read-enhanced）、
 // 动态数字追踪点击（track-click）、倒序 / 镜像数字阅读（digit-mirror）、
 // 镜像图形判断（figure-mirror）与镜像数字 / 字母匹配（glyph-mirror）。
 
@@ -50,7 +50,7 @@ const THRESHOLDS = {
     sameError: { good: 10, fair: 25 },
     mirrorError: { good: 10, fair: 30 },
   },
-  // 数字快速阅读增强版。perItem / launch 为毫秒，其余为百分比
+  // 数字顺序阅读。perItem / launch 为毫秒，其余为百分比
   enhanced: {
     perItem: { good: 900, fair: 1700 },
     errorRate: { good: 3, fair: 8 },

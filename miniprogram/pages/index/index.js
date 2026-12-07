@@ -17,12 +17,12 @@ Page({
     modules: [
       {
         id: "digit-read",
-        name: "数字顺序点击阅读测试",
+        name: "舒尔特方格",
         enabled: true,
       },
       {
         id: "digit-read-enhanced",
-        name: "数字快速阅读（增强版）",
+        name: "数字顺序阅读",
         enabled: true,
       },
       {
@@ -51,7 +51,7 @@ Page({
         enabled: false,
       },
     ],
-    version: "v0.7.0",
+    version: "v0.8.0",
   },
 
   onNormalMode() {

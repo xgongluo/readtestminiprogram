@@ -6,8 +6,10 @@
 const assert = require("assert");
 const path = require("path");
 const {
-  MODULES,
+  QUESTION_COUNT,
+  findDifficulty,
 } = require("../miniprogram/utils/quick-test-config");
+const { LEVELS: TRACK_LEVELS } = require("../miniprogram/utils/track-config");
 
 const ROOT = path.join(__dirname, "..");
 
@@ -189,10 +191,11 @@ async function main() {
   );
   const page = createPage(config);
 
+  const difficulty = findDifficulty("D1");
   page.onLoad({ level: "D1" });
   assert.strictEqual(page.data.difficulty.id, "D1");
-  assert.strictEqual(page.data.itemTotal, MODULES.length);
-  assert.strictEqual(page.data.progress.length, MODULES.length);
+  assert.strictEqual(page.data.itemTotal, QUESTION_COUNT);
+  assert.strictEqual(page.data.progress.length, QUESTION_COUNT);
 
   page.onReady();
   page.clearCountdown();
@@ -201,7 +204,7 @@ async function main() {
   assert.strictEqual(page.data.item.type, "digit-read");
   assert.strictEqual(page.data.grid.cells.length, 9);
 
-  // 第 1 题：数字顺序点击
+  // 第 1 题：舒尔特方格
   tapGrid(page);
   await sleep(340);
   assert.strictEqual(page._results.length, 1);
@@ -209,9 +212,9 @@ async function main() {
   page.clearFeedbackTimer();
   page.startItem(1);
 
-  // 第 2 题：数字快速阅读
+  // 第 2 题：数字顺序阅读
   assert.strictEqual(page.data.item.type, "digit-read-enhanced");
-  assert.strictEqual(page.data.enhanced.total, 12);
+  assert.strictEqual(page.data.enhanced.total, difficulty.enhanced.count);
   tapEnhanced(page);
   await sleep(340);
   assert.strictEqual(page._results.length, 2);
@@ -222,6 +225,7 @@ async function main() {
   assert.strictEqual(page.data.item.type, "track-click");
   await sleep(30);
   assert.ok(page._track, "track item should be set up");
+  assert.strictEqual(page._track.duration, TRACK_LEVELS[0].durationMs);
   // 前 1.2 秒为准备阶段，驱动足够帧后再作答
   stepTrack(env, 90);
   assert.ok(page._track.positions.length > 0);
@@ -247,55 +251,71 @@ async function main() {
   await sleep(380);
   assert.strictEqual(page._results.length, 3);
   page.clearFeedbackTimer();
-  page.startItem(3);
 
-  // 第 4 题：倒序 / 镜像数字
-  assert.strictEqual(page.data.item.type, "digit-mirror");
-  assert.ok(page.data.mirror.options.length === 4);
-  page._lastTapAt = 0;
-  page.onMirrorOptionTap({
-    currentTarget: { dataset: { idx: page.data.mirror.correctIndex } },
-  });
-  await sleep(700);
-  assert.strictEqual(page._results.length, 4);
-  assert.strictEqual(page._results[3].data.correct, true);
-  page.clearFeedbackTimer();
-  page.startItem(4);
+  // 倒序 / 镜像数字：连续 3 题
+  for (let q = 0; q < 3; q++) {
+    page.startItem(3 + q);
+    assert.strictEqual(page.data.item.type, "digit-mirror");
+    assert.strictEqual(page.data.item.questionIndex, q);
+    assert.strictEqual(page.data.item.questionTotal, 3);
+    assert.strictEqual(page.data.mirror.options.length, 4);
+    page._lastTapAt = 0;
+    page.onMirrorOptionTap({
+      currentTarget: { dataset: { idx: page.data.mirror.correctIndex } },
+    });
+    await sleep(700);
+    assert.strictEqual(page._results.length, 4 + q);
+    assert.strictEqual(page._results[3 + q].data.correct, true);
+    page.clearFeedbackTimer();
+  }
 
-  // 第 5 题：镜像图形判断
-  assert.strictEqual(page.data.item.type, "figure-mirror");
-  await sleep(30);
-  assert.ok(page.data.figure.trial, "figure trial should exist");
-  page._lastTapAt = 0;
-  page.onFigureAnswer({
-    currentTarget: {
-      dataset: { answer: page.data.figure.trial.correctAnswer },
-    },
-  });
-  await sleep(700);
-  assert.strictEqual(page._results.length, 5);
-  assert.strictEqual(page._results[4].data.correct, true);
-  page.clearFeedbackTimer();
-  page.startItem(5);
+  // 镜像图形判断：连续 3 题
+  for (let q = 0; q < 3; q++) {
+    page.startItem(6 + q);
+    assert.strictEqual(page.data.item.type, "figure-mirror");
+    assert.strictEqual(page.data.item.questionIndex, q);
+    await sleep(30);
+    assert.ok(page.data.figure.trial, "figure trial should exist");
+    page._lastTapAt = 0;
+    page.onFigureAnswer({
+      currentTarget: {
+        dataset: { answer: page.data.figure.trial.correctAnswer },
+      },
+    });
+    await sleep(700);
+    assert.strictEqual(page._results.length, 7 + q);
+    assert.strictEqual(page._results[6 + q].data.correct, true);
+    page.clearFeedbackTimer();
+  }
 
-  // 最后一题：镜像字符匹配
-  assert.strictEqual(page.data.item.type, "glyph-mirror");
-  page._lastTapAt = 0;
-  page.onGlyphOptionTap({
-    currentTarget: { dataset: { idx: page.data.glyph.correctIndex } },
-  });
-  await sleep(1500);
+  // 镜像字符匹配：连续 3 题，最后一题完成后汇总
+  for (let q = 0; q < 3; q++) {
+    page.startItem(9 + q);
+    assert.strictEqual(page.data.item.type, "glyph-mirror");
+    assert.strictEqual(page.data.item.questionIndex, q);
+    assert.strictEqual(page.data.item.questionTotal, 3);
+    page._lastTapAt = 0;
+    page.onGlyphOptionTap({
+      currentTarget: { dataset: { idx: page.data.glyph.correctIndex } },
+    });
+    await sleep(q === 2 ? 1500 : 700);
+    if (q < 2) {
+      assert.strictEqual(page._results.length, 10 + q);
+      page.clearFeedbackTimer();
+    }
+  }
 
   const report = app.globalData.lastResult;
   assert.ok(report, "quick test report should be written");
   assert.strictEqual(report.mode, "quick-test");
-  assert.strictEqual(report.total, MODULES.length);
-  assert.strictEqual(report.items.length, MODULES.length);
-  assert.strictEqual(report.correctCount, 3);
-  assert.strictEqual(report.choiceTotal, 3);
+  assert.strictEqual(report.total, QUESTION_COUNT);
+  assert.strictEqual(report.items.length, QUESTION_COUNT);
+  assert.strictEqual(report.correctCount, 9);
+  assert.strictEqual(report.choiceTotal, 9);
   assert.strictEqual(report.difficultyId, "D1");
   assert.ok(report.durationMs >= 0);
   assert.ok(report.overallText);
+  assert.ok(report.items[3].questionLabel.indexOf("1 / 3") > 0);
 
   const redirect = env.redirects[env.redirects.length - 1];
   assert.ok(redirect, "should redirect to result page");
@@ -311,8 +331,8 @@ async function main() {
   resultPage.onLoad();
   assert.strictEqual(resultPage.data.report.mode, "quick-test");
   assert.ok(resultPage.data.durationText.indexOf(".") > 0);
-  assert.strictEqual(resultPage.data.correctText, "3 / 3");
-  assert.strictEqual(resultPage.data.report.items.length, 6);
+  assert.strictEqual(resultPage.data.correctText, "9 / 9");
+  assert.strictEqual(resultPage.data.report.items.length, QUESTION_COUNT);
 
   resultPage.onRetry();
   const retry = env.redirects[env.redirects.length - 1];
@@ -337,7 +357,7 @@ async function main() {
   );
   const homePage = createPage(homeConfig);
   assert.strictEqual(homePage.data.levels.length, 4);
-  assert.strictEqual(homePage.data.moduleCount, MODULES.length);
+  assert.strictEqual(homePage.data.questionCount, QUESTION_COUNT);
   homePage.onSelectLevel({ currentTarget: { dataset: { index: 2 } } });
   assert.strictEqual(homePage.data.levelIndex, 2);
   homePage.onStart();

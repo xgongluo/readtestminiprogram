@@ -179,20 +179,24 @@
   display: block;
   box-sizing: border-box;
   padding: 0 2rpx;
+  border: 1rpx solid #e5e8ec;
   border-radius: 10rpx;
+  background: #ffffff;
   text-align: center;
   font-weight: 600;
-  letter-spacing: 1rpx;
+  letter-spacing: 0;
   color: #1f2329;
-  transition: background-color 0.12s ease, color 0.12s ease;
+  transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
 }
 
 .number-done {
+  border-color: #bfe3d6;
   background: #e7f5ef;
   color: #2e7d6b;
 }
 
 .number-wrong {
+  border-color: #f2b9b9;
   background: #fdecea;
   color: #c0392b;
   animation: number-shake 0.28s ease;

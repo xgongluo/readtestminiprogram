@@ -3,97 +3,116 @@
 //
 // 普通模式只选择一次难度，然后按 MODULES 的顺序从每个模块各取 1 道题。
 // 题量由模块列表决定：新增模块后，首页、测试页进度与结果页会自动使用新数量。
+//
+// 难度标准：普通模式的 D1–D4 直接复用各专业模块的 L/E/T/M/F/G 四档关卡参数，
+// 普通模式不再单独压缩题量或时长，避免同一难度在两套模式里表现不一致。
+
+const { LEVELS: SCHULTE_LEVELS } = require("./digit-read-config");
+const {
+  LEVELS: ENHANCED_LEVELS,
+} = require("./digit-read-enhanced-config");
+const { LEVELS: TRACK_LEVELS } = require("./track-config");
+const { LEVELS: MIRROR_LEVELS } = require("./mirror-config");
+const { LEVELS: FIGURE_LEVELS } = require("./figure-config");
+const {
+  LEVELS: GLYPH_LEVELS,
+} = require("./glyph-mirror-config");
 
 const MODULES = [
   {
     type: "digit-read",
-    title: "数字顺序点击",
-    short: "数字顺序",
+    title: "舒尔特方格",
+    short: "舒尔特",
+    questions: 1,
     summary: "在打乱的数字板中按 1 → 2 → 3… 依次点击",
   },
   {
     type: "digit-read-enhanced",
-    title: "数字快速阅读",
-    short: "快速阅读",
+    title: "数字顺序阅读",
+    short: "顺序阅读",
+    questions: 1,
     summary: "按数值从小到大点出屏幕上最小的数字",
   },
   {
     type: "track-click",
     title: "动态数字追踪",
     short: "动态追踪",
+    questions: 1,
     summary: "数字沿轨道移动，持续点中目标数字",
   },
   {
     type: "digit-mirror",
     title: "倒序与镜像数字",
     short: "镜像数字",
+    questions: 3,
     summary: "判断倒序或左右镜像数字串的正确读法",
   },
   {
     type: "figure-mirror",
     title: "镜像图形判断",
     short: "镜像图形",
+    questions: 3,
     summary: "判断右侧图形是否为左侧图形的左右镜像",
   },
   {
     type: "glyph-mirror",
     title: "镜像字符匹配",
     short: "字符匹配",
+    questions: 3,
     summary: "按指令从候选中找出正像或左右镜像",
   },
 ];
 
-const DIFFICULTIES = [
-  {
-    id: "D1",
-    name: "入门",
-    digitRead: { rows: 3, cols: 3, fontSize: 88 },
-    enhanced: { count: 12, fontSize: 50 },
-    track: { levelId: "T1", durationMs: 10000 },
-    mirror: { digits: 3 },
-    figure: { categories: ["line"], relations: ["mirrorX", "same"] },
-    glyph: { options: 3, pools: ["digit"] },
-  },
-  {
-    id: "D2",
-    name: "标准",
-    digitRead: { rows: 4, cols: 4, fontSize: 68 },
-    enhanced: { count: 18, fontSize: 42 },
-    track: { levelId: "T2", durationMs: 12000 },
-    mirror: { digits: 4 },
-    figure: {
-      categories: ["line", "contour"],
-      relations: ["mirrorX", "same", "mirrorY"],
+function countQuestions(modules) {
+  return (modules || []).reduce(function (sum, module) {
+    return sum + (module.questions || 1);
+  }, 0);
+}
+
+const QUESTION_COUNT = countQuestions(MODULES);
+
+const DIFFICULTY_NAMES = ["入门", "标准", "进阶", "挑战"];
+
+const DIFFICULTIES = DIFFICULTY_NAMES.map(function (name, index) {
+  const schulte = SCHULTE_LEVELS[index];
+  const enhanced = ENHANCED_LEVELS[index];
+  const track = TRACK_LEVELS[index];
+  const mirror = MIRROR_LEVELS[index];
+  const figure = FIGURE_LEVELS[index];
+  const glyph = GLYPH_LEVELS[index];
+
+  return {
+    id: "D" + (index + 1),
+    name: name,
+    levelIds: {
+      schulte: schulte.id,
+      enhanced: enhanced.id,
+      track: track.id,
+      mirror: mirror.id,
+      figure: figure.id,
+      glyph: glyph.id,
     },
-    glyph: { options: 4, pools: ["letter"] },
-  },
-  {
-    id: "D3",
-    name: "进阶",
-    digitRead: { rows: 5, cols: 5, fontSize: 54 },
-    enhanced: { count: 24, fontSize: 34 },
-    track: { levelId: "T3", durationMs: 14000 },
-    mirror: { digits: 5 },
-    figure: {
-      categories: ["contour", "alnum"],
-      relations: ["mirrorX", "same", "mirrorY", "rotate180"],
+    digitRead: {
+      rows: schulte.rows,
+      cols: schulte.cols,
+      fontSize: schulte.fontSize,
     },
-    glyph: { options: 4, pools: ["digit", "letter"] },
-  },
-  {
-    id: "D4",
-    name: "挑战",
-    digitRead: { rows: 6, cols: 6, fontSize: 44 },
-    enhanced: { count: 30, fontSize: 28 },
-    track: { levelId: "T4", durationMs: 16000 },
-    mirror: { digits: 6 },
-    figure: {
-      categories: ["line", "contour", "alnum", "life"],
-      relations: ["mirrorX", "same", "mirrorY", "rotate180"],
+    enhanced: {
+      count: enhanced.count,
+      fontSize: enhanced.fontSize,
     },
-    glyph: { options: 6, pools: ["digit", "letter"] },
-  },
-];
+    track: { levelId: track.id },
+    mirror: { digits: mirror.digits },
+    figure: {
+      categories: figure.categories,
+      relations: Object.keys(figure.relations),
+    },
+    glyph: {
+      options: glyph.options,
+      pools: glyph.pools,
+    },
+  };
+});
 
 const DEFAULT_DIFFICULTY_ID = "D2";
 
@@ -106,6 +125,8 @@ function findDifficulty(id) {
 
 module.exports = {
   MODULES,
+  QUESTION_COUNT,
+  countQuestions,
   DIFFICULTIES,
   DEFAULT_DIFFICULTY_ID,
   findDifficulty,

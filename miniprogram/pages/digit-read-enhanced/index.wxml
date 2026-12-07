@@ -2,14 +2,14 @@
 <view class="page">
   <block wx:if="{{phase === 'intro'}}">
     <view class="hero">
-      <view class="hero-title">按大小点数字</view>
+      <view class="hero-title">数字顺序阅读</view>
     </view>
 
     <view class="card">
       <view class="card-title">任务规则</view>
       <view class="rule">
         <text class="rule-no">1</text>
-        <text class="rule-text">数字长短、位置都没有规律，只按数值大小点读。</text>
+        <text class="rule-text">数字随机分布在等大的方格中，只按数值大小点读。</text>
       </view>
       <view class="rule">
         <text class="rule-no">2</text>
@@ -49,7 +49,7 @@
         <view>90  53  179  8  530</view>
         <view>52  8  36  17  908  5</view>
       </view>
-      <view class="note-text">示例只表示排布方式：数字长短不一、位置不规则，与数字大小无关；实际题目会重新随机生成。</view>
+      <view class="note-text">示例只表示排布方式：数字长短不一，但每个数字占一个等大方格，位置随机且与数值大小无关；实际题目会重新随机生成。</view>
     </view>
 
     <view class="card">

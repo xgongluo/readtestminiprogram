@@ -1,25 +1,25 @@
 // utils/digit-read-enhanced-config.js
-// 增强版数字阅读：数字由 0–9 随机组成（1–3 位，取值小于 1000），位置完全打乱，
+// 数字顺序阅读：数字由 0–9 随机组成（1–3 位，取值小于 1000），位置完全打乱，
 // 按数值从小到大依次点出当前最小的未读数字，评估阅读速度与阅读准确性。
 
 const LEVELS = [
   {
     id: "E1",
-    name: "初级",
+    name: "入门",
     count: 30,
     fontSize: 50,
     summary: "30 个数字 · 1–3 位",
   },
   {
     id: "E2",
-    name: "中级",
+    name: "标准",
     count: 50,
     fontSize: 42,
     summary: "50 个数字 · 1–3 位",
   },
   {
     id: "E3",
-    name: "高级",
+    name: "进阶",
     count: 80,
     fontSize: 34,
     summary: "80 个数字 · 1–3 位",

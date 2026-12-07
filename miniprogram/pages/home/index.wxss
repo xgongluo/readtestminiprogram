@@ -102,6 +102,12 @@
   color: #4b5563;
 }
 
+.flow-count {
+  margin-left: 6rpx;
+  font-size: 20rpx;
+  color: #2e7d6b;
+}
+
 .flow-note {
   margin-top: 12rpx;
   font-size: 22rpx;

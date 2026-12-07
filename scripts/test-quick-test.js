@@ -1,12 +1,14 @@
 // scripts/test-quick-test.js
 // 纯函数自测：node scripts/test-quick-test.js
-// 覆盖普通模式连续测试的题目计划（每个模块 1 题，题量由模块列表决定）、
+// 覆盖普通模式连续测试的题目计划（每个模块可配置多题，题量由模块列表决定）、
 // 单题评分与结果汇总。
 
 const assert = require("assert");
 const {
   DIFFICULTIES,
   MODULES,
+  QUESTION_COUNT,
+  countQuestions,
   findDifficulty,
 } = require("../miniprogram/utils/quick-test-config");
 const {
@@ -14,6 +16,16 @@ const {
   describeItem,
   buildQuickResult,
 } = require("../miniprogram/utils/quick-test-engine");
+const { LEVELS: SCHULTE_LEVELS } = require("../miniprogram/utils/digit-read-config");
+const {
+  LEVELS: ENHANCED_LEVELS,
+} = require("../miniprogram/utils/digit-read-enhanced-config");
+const { LEVELS: TRACK_LEVELS } = require("../miniprogram/utils/track-config");
+const { LEVELS: MIRROR_LEVELS } = require("../miniprogram/utils/mirror-config");
+const { LEVELS: FIGURE_LEVELS } = require("../miniprogram/utils/figure-config");
+const {
+  LEVELS: GLYPH_LEVELS,
+} = require("../miniprogram/utils/glyph-mirror-config");
 
 let passed = 0;
 
@@ -39,8 +51,10 @@ function mulberry32(seed) {
   };
 }
 
-const EXPECTED_TYPES = MODULES.map(function (module) {
-  return module.type;
+const EXPECTED_TYPES = [];
+MODULES.forEach(function (module) {
+  const total = module.questions || 1;
+  for (let i = 0; i < total; i++) EXPECTED_TYPES.push(module.type);
 });
 
 caseRun("config: 四档难度与模块列表", function () {
@@ -50,10 +64,75 @@ caseRun("config: 四档难度与模块列表", function () {
     MODULES.map(function (module) {
       return module.type;
     }),
-    EXPECTED_TYPES
+    EXPECTED_TYPES.filter(function (type, index) {
+      return EXPECTED_TYPES.indexOf(type) === index;
+    })
   );
   assert.strictEqual(findDifficulty("D3").name, "进阶");
   assert.strictEqual(findDifficulty("missing"), null);
+  assert.strictEqual(QUESTION_COUNT, countQuestions(MODULES));
+  assert.strictEqual(
+    QUESTION_COUNT,
+    EXPECTED_TYPES.length,
+    "总题量应等于各模块题量之和"
+  );
+  assert.deepStrictEqual(
+    MODULES.slice(-3).map(function (module) {
+      return module.questions;
+    }),
+    [3, 3, 3],
+    "后三个模块各 3 题"
+  );
+});
+
+caseRun("difficulty: 普通模式与专业模块四档关卡一一对应", function () {
+  const levelLists = [
+    ["舒尔特方格", SCHULTE_LEVELS],
+    ["数字顺序阅读", ENHANCED_LEVELS],
+    ["动态数字追踪", TRACK_LEVELS],
+    ["倒序与镜像数字", MIRROR_LEVELS],
+    ["镜像图形判断", FIGURE_LEVELS],
+    ["镜像字符匹配", GLYPH_LEVELS],
+  ];
+  levelLists.forEach(function (entry) {
+    assert.strictEqual(entry[1].length, 4, entry[0] + " 应有四档关卡");
+  });
+
+  DIFFICULTIES.forEach(function (difficulty, index) {
+    const schulte = SCHULTE_LEVELS[index];
+    const enhanced = ENHANCED_LEVELS[index];
+    const track = TRACK_LEVELS[index];
+    const mirror = MIRROR_LEVELS[index];
+    const figure = FIGURE_LEVELS[index];
+    const glyph = GLYPH_LEVELS[index];
+
+    assert.strictEqual(difficulty.name, schulte.name, "难度名称应一致");
+    assert.strictEqual(difficulty.digitRead.rows, schulte.rows);
+    assert.strictEqual(difficulty.digitRead.cols, schulte.cols);
+    assert.strictEqual(difficulty.digitRead.fontSize, schulte.fontSize);
+    assert.strictEqual(difficulty.enhanced.count, enhanced.count);
+    assert.strictEqual(difficulty.enhanced.fontSize, enhanced.fontSize);
+    assert.strictEqual(difficulty.track.levelId, track.id);
+    assert.strictEqual(difficulty.mirror.digits, mirror.digits);
+    assert.deepStrictEqual(
+      difficulty.figure.categories,
+      figure.categories
+    );
+    assert.deepStrictEqual(
+      difficulty.figure.relations,
+      Object.keys(figure.relations)
+    );
+    assert.strictEqual(difficulty.glyph.options, glyph.options);
+    assert.deepStrictEqual(difficulty.glyph.pools, glyph.pools);
+    assert.deepStrictEqual(difficulty.levelIds, {
+      schulte: schulte.id,
+      enhanced: enhanced.id,
+      track: track.id,
+      mirror: mirror.id,
+      figure: figure.id,
+      glyph: glyph.id,
+    });
+  });
 });
 
 caseRun("session: 题量跟随模块数量且顺序一致", function () {
@@ -62,7 +141,7 @@ caseRun("session: 题量跟随模块数量且顺序一致", function () {
       const session = buildSession(difficulty, mulberry32(seed * 97 + index));
       assert.strictEqual(
         session.items.length,
-        MODULES.length,
+        QUESTION_COUNT,
         difficulty.id + " 题量"
       );
       assert.strictEqual(session.difficultyId, difficulty.id);
@@ -73,15 +152,23 @@ caseRun("session: 题量跟随模块数量且顺序一致", function () {
         EXPECTED_TYPES,
         difficulty.id + " 题目顺序"
       );
-      session.items.forEach(function (item) {
+      session.items.forEach(function (item, itemIndex) {
+        assert.strictEqual(item.index, itemIndex);
         assert.ok(item.title, item.type + " 应有标题");
         assert.ok(item.cue, item.type + " 应有作答提示");
+        assert.strictEqual(
+          item.questionTotal,
+          MODULES[item.moduleIndex].questions || 1,
+          "模块内题量"
+        );
+        assert.ok(item.questionIndex >= 0);
+        assert.ok(item.questionIndex < item.questionTotal);
       });
     }
   });
 });
 
-caseRun("session: 数字顺序板为 1..N 且不重复", function () {
+caseRun("session: 舒尔特方格数字为 1..N 且不重复", function () {
   DIFFICULTIES.forEach(function (difficulty) {
     const session = buildSession(difficulty, mulberry32(11));
     const grid = session.items[0].data;
@@ -122,15 +209,20 @@ caseRun("session: 增强阅读数量与点击顺序正确", function () {
   });
 });
 
-caseRun("session: 追踪时长随难度递增且不超过 16 秒", function () {
-  const durations = DIFFICULTIES.map(function (difficulty) {
+caseRun("session: 追踪时长沿用专业模式关卡", function () {
+  const durations = DIFFICULTIES.map(function (difficulty, index) {
     const session = buildSession(difficulty, mulberry32(31));
     const level = session.items[2].data.level;
-    assert.strictEqual(level.durationMs, difficulty.track.durationMs);
+    assert.strictEqual(level.durationMs, TRACK_LEVELS[index].durationMs);
     assert.ok(level.points.length >= 6);
     return level.durationMs;
   });
-  assert.deepStrictEqual(durations, [10000, 12000, 14000, 16000]);
+  assert.deepStrictEqual(
+    durations,
+    TRACK_LEVELS.map(function (level) {
+      return level.durationMs;
+    })
+  );
 });
 
 caseRun("session: 三类判断题都有唯一正确项", function () {
@@ -141,28 +233,50 @@ caseRun("session: 三类判断题都有唯一正确项", function () {
         mulberry32(seed * 41 + index)
       );
 
-      const mirror = session.items[3].data.trial;
-      assert.strictEqual(mirror.options.length, 4);
-      assert.ok(mirror.correctIndex >= 0);
-      assert.strictEqual(mirror.options[mirror.correctIndex].type, "correct");
+      const byType = function (type) {
+        return session.items.filter(function (item) {
+          return item.type === type;
+        });
+      };
 
-      const figure = session.items[4].data.trial;
-      assert.ok(difficulty.figure.relations.indexOf(figure.relation) >= 0);
-      assert.strictEqual(
-        figure.correctAnswer,
-        figure.relation === "mirrorX" ? "yes" : "no"
-      );
+      const mirrorItems = byType("digit-mirror");
+      const figureItems = byType("figure-mirror");
+      const glyphItems = byType("glyph-mirror");
+      assert.strictEqual(mirrorItems.length, 3);
+      assert.strictEqual(figureItems.length, 3);
+      assert.strictEqual(glyphItems.length, 3);
 
-      const glyph = session.items[5].data.trial;
-      assert.strictEqual(
-        glyph.options.length,
-        difficulty.glyph.options
-      );
-      assert.ok(glyph.correctIndex >= 0);
-      assert.strictEqual(
-        glyph.options[glyph.correctIndex].relation,
-        "correct"
-      );
+      mirrorItems.forEach(function (item) {
+        const mirror = item.data.trial;
+        assert.strictEqual(mirror.options.length, 4);
+        assert.ok(mirror.correctIndex >= 0);
+        assert.strictEqual(
+          mirror.options[mirror.correctIndex].type,
+          "correct"
+        );
+      });
+
+      figureItems.forEach(function (item) {
+        const figure = item.data.trial;
+        assert.ok(difficulty.figure.relations.indexOf(figure.relation) >= 0);
+        assert.strictEqual(
+          figure.correctAnswer,
+          figure.relation === "mirrorX" ? "yes" : "no"
+        );
+      });
+
+      glyphItems.forEach(function (item) {
+        const glyph = item.data.trial;
+        assert.strictEqual(
+          glyph.options.length,
+          difficulty.glyph.options
+        );
+        assert.ok(glyph.correctIndex >= 0);
+        assert.strictEqual(
+          glyph.options[glyph.correctIndex].relation,
+          "correct"
+        );
+      });
     }
   });
 });
@@ -226,13 +340,13 @@ caseRun("buildQuickResult: 全对为良好且得分 100", function () {
   const results = [
     {
       type: "digit-read",
-      title: "数字顺序点击",
+      title: "舒尔特方格",
       durationMs: 12000,
       data: { totalTime: 12000, perCell: 500, errorCount: 0 },
     },
     {
       type: "digit-read-enhanced",
-      title: "数字快速阅读",
+      title: "数字顺序阅读",
       durationMs: 8000,
       data: {
         totalTime: 8000,
@@ -289,13 +403,13 @@ caseRun("buildQuickResult: 选择题出错会拉低综合评级", function () {
   const results = [
     {
       type: "digit-read",
-      title: "数字顺序点击",
+      title: "舒尔特方格",
       durationMs: 15000,
       data: { totalTime: 15000, perCell: 900, errorCount: 0 },
     },
     {
       type: "digit-read-enhanced",
-      title: "数字快速阅读",
+      title: "数字顺序阅读",
       durationMs: 9000,
       data: {
         totalTime: 9000,

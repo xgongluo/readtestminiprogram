@@ -15,11 +15,7 @@
     </view>
 
     <view class="card">
-      <view class="card-title">本次评级</view>
-      <view class="overall overall-{{overall}}">
-        <text class="overall-text">{{overallText}}</text>
-        <text class="overall-label">综合</text>
-      </view>
+      <view class="card-title">分项表现</view>
       <view class="rating" wx:for="{{ratings}}" wx:key="label">
         <text class="rating-label">{{item.label}}</text>
         <text class="rating-pill rating-{{item.level}}">{{item.text}}</text>
@@ -64,11 +60,7 @@
     </view>
 
     <view class="card">
-      <view class="card-title">本次评级</view>
-      <view class="overall overall-{{overall}}">
-        <text class="overall-text">{{overallText}}</text>
-        <text class="overall-label">综合</text>
-      </view>
+      <view class="card-title">分项表现</view>
       <view class="rating" wx:for="{{ratings}}" wx:key="label">
         <text class="rating-label">{{item.label}}</text>
         <text class="rating-pill rating-{{item.level}}">{{item.text}}</text>
@@ -104,11 +96,7 @@
     </view>
 
     <view class="card">
-      <view class="card-title">本次评级</view>
-      <view class="overall overall-{{overall}}">
-        <text class="overall-text">{{overallText}}</text>
-        <text class="overall-label">综合</text>
-      </view>
+      <view class="card-title">分项表现</view>
       <view class="rating" wx:for="{{ratings}}" wx:key="label">
         <text class="rating-label">{{item.label}}</text>
         <text class="rating-pill rating-{{item.level}}">{{item.text}}</text>
@@ -174,11 +162,7 @@
     </view>
 
     <view class="card">
-      <view class="card-title">本次评级</view>
-      <view class="overall overall-{{overall}}">
-        <text class="overall-text">{{overallText}}</text>
-        <text class="overall-label">综合</text>
-      </view>
+      <view class="card-title">分项表现</view>
       <view class="rating" wx:for="{{ratings}}" wx:key="label">
         <text class="rating-label">{{item.label}}</text>
         <text class="rating-pill rating-{{item.level}}">{{item.text}}</text>
@@ -244,11 +228,7 @@
     </view>
 
     <view class="card">
-      <view class="card-title">本次评级</view>
-      <view class="overall overall-{{overall}}">
-        <text class="overall-text">{{overallText}}</text>
-        <text class="overall-label">综合</text>
-      </view>
+      <view class="card-title">分项表现</view>
       <view class="rating" wx:for="{{ratings}}" wx:key="label">
         <text class="rating-label">{{item.label}}</text>
         <text class="rating-pill rating-{{item.level}}">{{item.text}}</text>
@@ -298,11 +278,7 @@
     </view>
 
     <view class="card">
-      <view class="card-title">本次评级</view>
-      <view class="overall overall-{{overall}}">
-        <text class="overall-text">{{overallText}}</text>
-        <text class="overall-label">综合</text>
-      </view>
+      <view class="card-title">分项表现</view>
       <view class="rating" wx:for="{{ratings}}" wx:key="label">
         <text class="rating-label">{{item.label}}</text>
         <text class="rating-pill rating-{{item.level}}">{{item.text}}</text>

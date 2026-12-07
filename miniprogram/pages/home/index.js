@@ -6,6 +6,7 @@
 const {
   DIFFICULTIES,
   MODULES,
+  QUESTION_COUNT,
   DEFAULT_DIFFICULTY_ID,
 } = require("../../utils/quick-test-config");
 
@@ -22,7 +23,8 @@ Page({
     levelIndex: defaultIndex(),
     modules: MODULES,
     moduleCount: MODULES.length,
-    version: "v0.7.0",
+    questionCount: QUESTION_COUNT,
+    version: "v0.8.0",
   },
 
   onSelectLevel(e) {

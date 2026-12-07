@@ -1,5 +1,5 @@
 // utils/digit-read-enhanced-engine.js
-// 增强版数字阅读：出题、不规则排版与结果统计。
+// 数字顺序阅读：出题、不规则排版与结果统计。
 //
 // 屏幕上的数字由 0–9 随机组成，每个 1–3 位（取值小于 1000），位置完全打乱。
 // 受试者按数值从小到大（0 → 1 → … → 999）依次点出当前最小的未读数字；
@@ -7,7 +7,9 @@
 
 const GRID_WIDTH = 702; // rpx，对应页面左右各 24rpx 内边距
 const STAGE_PADDING = 16; // rpx，题目区上下留白
-const ROW_RESERVED = 8; // rpx，为行内抖动预留的右侧安全边距
+const GRID_GAP = 8; // rpx，方格之间的间距
+const MIN_COLUMNS = 5;
+const MAX_COLUMNS = 10;
 
 function toRandom(rng) {
   return typeof rng === "function" ? rng : Math.random;
@@ -51,62 +53,57 @@ function measureText(text, fontSize) {
   return Math.max(text.length * charWidth + 10, fontSize * 0.9);
 }
 
-// 把数字在屏幕上排成宽窄不一的若干行，位置与数值大小无关
-function layoutItems(items, level, rand) {
+// 选择列数：保证三位数在方格内放得下，同时让整体接近方形
+function chooseColumns(count, fontSize) {
+  const minCellWidth = measureText("999", fontSize) + 10;
+  const maxByWidth = Math.max(
+    1,
+    Math.floor((GRID_WIDTH + GRID_GAP) / (minCellWidth + GRID_GAP))
+  );
+  const ideal = Math.ceil(Math.sqrt(count * 0.9));
+  return Math.max(
+    1,
+    Math.min(MAX_COLUMNS, maxByWidth, Math.max(MIN_COLUMNS, ideal))
+  );
+}
+
+// 把数字放进等大的方格中；数值与位置无关，每个格子样式统一
+function layoutItems(items, level) {
   const fontSize = level.fontSize;
-  const rowHeight = Math.round(fontSize * 1.6 + Math.max(6, fontSize * 0.25));
-  const rows = [];
+  const columns = chooseColumns(items.length, fontSize);
+  const rows = Math.ceil(items.length / columns);
+  const cellWidth = Math.floor(
+    (GRID_WIDTH - GRID_GAP * (columns - 1)) / columns
+  );
+  const cellHeight = Math.max(
+    56,
+    Math.round(fontSize * 1.5),
+    Math.round(cellWidth * 0.68)
+  );
+  const gridWidth = columns * cellWidth + GRID_GAP * (columns - 1);
+  const offsetX = Math.max(0, Math.floor((GRID_WIDTH - gridWidth) / 2));
 
-  items.forEach(function (item) {
-    item.width = Math.round(measureText(item.text, fontSize));
-    item.height = Math.round(fontSize * 1.35);
-
-    let row = rows.length ? rows[rows.length - 1] : null;
-    let gap = row && row.items.length
-      ? Math.round(fontSize * 0.42 + rand() * fontSize * 0.55)
-      : 0;
-
-    if (
-      row &&
-      row.items.length &&
-      row.width + gap + item.width > GRID_WIDTH - ROW_RESERVED
-    ) {
-      row = null;
-      gap = 0;
-    }
-
-    if (!row) {
-      row = { items: [], width: 0 };
-      rows.push(row);
-    }
-
-    item.gap = gap;
-    row.width += gap + item.width;
-    row.items.push(item);
-  });
-
-  rows.forEach(function (row, rowIndex) {
-    const room = Math.max(0, GRID_WIDTH - row.width);
-    const jitter = Math.round((rand() * 2 - 1) * Math.min(14, room / 2));
-    let x = Math.max(0, Math.round(room / 2) + jitter);
-
-    row.items.forEach(function (item, colIndex) {
-      x += item.gap;
-      item.x = x;
-      item.y =
-        STAGE_PADDING +
-        rowIndex * rowHeight +
-        Math.round((rowHeight - item.height) / 2);
-      item.row = rowIndex + 1;
-      item.col = colIndex + 1;
-      x += item.width;
-    });
+  items.forEach(function (item, index) {
+    const row = Math.floor(index / columns);
+    const col = index % columns;
+    item.width = cellWidth;
+    item.height = cellHeight;
+    item.x = offsetX + col * (cellWidth + GRID_GAP);
+    item.y = STAGE_PADDING + row * (cellHeight + GRID_GAP);
+    item.row = row + 1;
+    item.col = col + 1;
   });
 
   return {
-    rowCount: rows.length,
-    rowHeight: rowHeight,
-    height: STAGE_PADDING * 2 + rows.length * rowHeight,
+    columns: columns,
+    rowCount: rows,
+    rowHeight: cellHeight,
+    cellWidth: cellWidth,
+    cellHeight: cellHeight,
+    height:
+      STAGE_PADDING * 2 +
+      rows * cellHeight +
+      Math.max(0, rows - 1) * GRID_GAP,
   };
 }
 
@@ -124,7 +121,7 @@ function buildTask(level, rng) {
     };
   });
 
-  const layout = layoutItems(items, level, rand);
+  const layout = layoutItems(items, level);
 
   // sequence[rank] = 按数值从小到大排序后的题目 id
   const sequence = items
@@ -143,8 +140,11 @@ function buildTask(level, rng) {
   return {
     items: items,
     sequence: sequence,
+    columns: layout.columns,
     rowCount: layout.rowCount,
     rowHeight: layout.rowHeight,
+    cellWidth: layout.cellWidth,
+    cellHeight: layout.cellHeight,
     height: layout.height,
   };
 }
@@ -240,6 +240,7 @@ function computeReport(items, record) {
 
 module.exports = {
   GRID_WIDTH,
+  GRID_GAP,
   shuffle,
   sampleRange,
   pickValues,

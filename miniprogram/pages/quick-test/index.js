@@ -6,6 +6,7 @@
 
 const {
   MODULES,
+  QUESTION_COUNT,
   findDifficulty,
   DEFAULT_DIFFICULTY_ID,
 } = require("../../utils/quick-test-config");
@@ -154,8 +155,14 @@ Page({
     phase: "ready", // ready | running | between | done | aborted
     difficulty: { id: "", name: "" },
     itemIndex: 0,
-    itemTotal: MODULES.length,
-    item: { type: "", title: "", cue: "" },
+    itemTotal: QUESTION_COUNT,
+    item: {
+      type: "",
+      title: "",
+      cue: "",
+      questionIndex: 0,
+      questionTotal: 1,
+    },
     progress: [],
     countdown: COUNTDOWN_START,
     feedback: { tone: "", title: "", text: "" },
@@ -416,6 +423,8 @@ Page({
           type: item.type,
           title: item.title,
           cue: item.cue,
+          questionIndex: item.questionIndex,
+          questionTotal: item.questionTotal,
         },
         progress: progress,
         feedback: { tone: "", title: "", text: "" },
@@ -442,6 +451,8 @@ Page({
     this.stopTrackLoop();
 
     result.title = this.data.item.title;
+    result.questionIndex = this.data.item.questionIndex;
+    result.questionTotal = this.data.item.questionTotal;
     const desc = describeItem(result, this._difficulty);
     this._results.push(result);
 
@@ -492,7 +503,7 @@ Page({
     wx.redirectTo({ url: "/pages/quick-result/index" });
   },
 
-  // ---------------- 第 1 题：数字顺序点击 ----------------
+  // ---------------- 第 1 题：舒尔特方格 ----------------
 
   beginGrid(item) {
     this._gridRec = {
@@ -615,7 +626,7 @@ Page({
     }, 260);
   },
 
-  // ---------------- 第 2 题：数字快速阅读 ----------------
+  // ---------------- 第 2 题：数字顺序阅读 ----------------
 
   beginEnhanced(item) {
     this._enhancedRec = {

@@ -3,7 +3,7 @@
   <view class="hero">
     <view class="hero-eyebrow">阅读能力 · 基础视觉筛查</view>
     <view class="hero-title">开始评估</view>
-    <view class="hero-desc">选择难度后，系统会从 {{moduleCount}} 个评估模块中各取 1 题，组成一次连续的 {{moduleCount}} 题测试，约需 2–4 分钟。</view>
+    <view class="hero-desc">选择难度后，系统会从 {{moduleCount}} 个评估模块中出题，组成一次连续的 {{questionCount}} 题测试，约需 2–6 分钟。</view>
   </view>
 
   <view class="card">
@@ -27,9 +27,10 @@
       <view class="flow-item" wx:for="{{modules}}" wx:key="type">
         <text class="flow-no">{{index + 1}}</text>
         <text class="flow-text">{{item.title}}</text>
+        <text class="flow-count" wx:if="{{item.questions > 1}}">×{{item.questions}}</text>
       </view>
     </view>
-    <view class="flow-note">每个模块 1 题，共 {{moduleCount}} 题；完成一题后自动进入下一题。</view>
+    <view class="flow-note">共 {{questionCount}} 题；完成一题后自动进入下一题。</view>
   </view>
 
   <button class="btn-primary" bindtap="onStart">开始连续测试</button>
