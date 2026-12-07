@@ -18,6 +18,7 @@ const {
   PROMPT,
   getFigure,
 } = require("./figure-config");
+const { isLeftRightAmbiguous } = require("./figure-symmetry");
 
 function shuffle(list, rng) {
   for (let i = list.length - 1; i > 0; i--) {
@@ -86,25 +87,28 @@ function buildRelations(level, rng) {
   return shuffle(relations, rng);
 }
 
+// 可取用的图形池：剔除左右对称、镜像后与原图一样的图形。
+// 否则「左右镜像」与「相同」两种题呈现的图像完全一致，题目没有唯一答案。
+function figurePoolOf(category) {
+  return FIGURES.filter(function (figure) {
+    return figure.category === category && !isLeftRightAmbiguous(figure);
+  });
+}
+
 // 各分类平均取题，保证难度过渡；分类内随机且同一关不重复
 function pickFigures(categories, count, rng) {
   const groups = categories
     .map(function (category) {
       return {
         category: category,
-        pool: shuffle(
-          FIGURES.filter(function (figure) {
-            return figure.category === category;
-          }),
-          rng
-        ),
+        pool: shuffle(figurePoolOf(category), rng),
       };
     })
     .filter(function (group) {
       return group.pool.length > 0;
     });
 
-  if (!groups.length) throw new Error("图形分类为空");
+  if (!groups.length) throw new Error("图形分类为空或图形数量不足");
 
   const result = [];
   const base = Math.floor(count / groups.length);
@@ -116,12 +120,7 @@ function pickFigures(categories, count, rng) {
     while (need > 0 && result.length < count) {
       if (!group.pool.length) {
         // 分类图形不足时循环使用，避免与前一张相同
-        group.pool = shuffle(
-          FIGURES.filter(function (figure) {
-            return figure.category === group.category;
-          }),
-          rng
-        );
+        group.pool = shuffle(figurePoolOf(group.category), rng);
         const last = result[result.length - 1];
         if (group.pool.length > 1 && last && group.pool[0].id === last.id) {
           group.pool.push(group.pool.shift());

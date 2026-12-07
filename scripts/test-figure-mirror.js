@@ -17,6 +17,11 @@ const {
   classifyError,
   computeReport,
 } = require("../miniprogram/utils/figure-engine");
+const {
+  MIN_LEFT_RIGHT_ERROR,
+  leftRightMirrorError,
+  isLeftRightAmbiguous,
+} = require("../miniprogram/utils/figure-symmetry");
 
 let passed = 0;
 
@@ -109,6 +114,57 @@ caseRun("config: 图形库 id 唯一、操作合法、分类文案完整", funct
     "other",
     "rotation",
   ]);
+});
+
+caseRun("symmetry: 图形左右不对称，镜像后与「相同」可区分", function () {
+  FIGURES.forEach(function (figure) {
+    const error = leftRightMirrorError(figure);
+    assert.ok(
+      error >= MIN_LEFT_RIGHT_ERROR,
+      figure.id +
+        " 左右过于对称（镜像误差 " +
+        error.toFixed(2) +
+        "，阈值 " +
+        MIN_LEFT_RIGHT_ERROR +
+        "），镜像题与相同题无法区分"
+    );
+  });
+
+  // 曾经的“大”字形三叉、台灯、火箭均完全左右对称，已重绘，防止回归
+  ["line-fork", "life-lamp", "life-rocket"].forEach(function (id) {
+    assert.ok(!isLeftRightAmbiguous(getFigure(id)), id + " 又变回左右对称图形");
+  });
+});
+
+caseRun("symmetry: 判定器能识别“大”字这类左右对称图形", function () {
+  const symmetric = {
+    id: "synthetic-da",
+    ops: [
+      { t: "line", p: [[50, 10], [50, 60]] },
+      { t: "line", p: [[50, 60], [20, 88]] },
+      { t: "line", p: [[50, 60], [80, 88]] },
+      { t: "line", p: [[30, 34], [70, 34]] },
+    ],
+  };
+  assert.ok(isLeftRightAmbiguous(symmetric), "左右对称图形应被判为无效");
+  assert.ok(leftRightMirrorError(symmetric) < 1e-6, "对称图形镜像误差应接近 0");
+  assert.ok(!isLeftRightAmbiguous(getFigure("line-arrow")), "箭头不应被判为对称");
+});
+
+caseRun("engine: 出题从不挑选左右对称图形", function () {
+  LEVELS.forEach(function (level) {
+    for (let seed = 1; seed <= 20; seed++) {
+      const trials = buildTrials(level, mulberry32(seed * 977 + level.trials));
+      trials.forEach(function (trial) {
+        const figure = getFigure(trial.figureId);
+        assert.ok(figure, "找不到图形: " + trial.figureId);
+        assert.ok(
+          !isLeftRightAmbiguous(figure),
+          level.id + " 使用了左右对称图形: " + trial.figureId
+        );
+      });
+    }
+  });
 });
 
 caseRun("engine: 各关卡稳定生成合规题目", function () {
