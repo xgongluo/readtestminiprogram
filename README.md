@@ -16,6 +16,7 @@ miniprogram/            小程序前端
   app.json              页面注册、全局窗口样式
   pages/index/          首页（模块入口）
   pages/digit-read/     数字顺序点击阅读测试（按 1、2、3… 顺序点击）评估模块
+  pages/digit-read-enhanced/ 数字快速阅读增强版（0–9 随机数字不规则排布，按数值大小点读）评估模块
   pages/track-click/    动态数字追踪点击（数字沿轨道移动，点击/跟随目标）评估模块
   pages/digit-mirror/   倒序与镜像数字阅读（选正确读法，记录反应时与错误类型）评估模块
   pages/figure-mirror/  镜像图形判断（左右图形是否为镜像，记录正确率/反应时/左右混淆率）评估模块
@@ -25,6 +26,8 @@ miniprogram/            小程序前端
   utils/path.js         轨道曲线展开与弧长取点
   utils/track-metrics.js 追踪指标计算（点击模式 / 跟随模式）
   utils/track-config.js 关卡与全局参数
+  utils/digit-read-enhanced-config.js 增强版数字阅读关卡与错误文案
+  utils/digit-read-enhanced-engine.js 增强版数字阅读出题、不规则排版与结果统计
   utils/mirror-config.js 倒序 / 镜像关卡、数字池与题型文案
   utils/mirror-engine.js 倒序 / 镜像出题、干扰项与结果统计
   utils/figure-config.js 镜像图形关卡、图形库（线条/轮廓/字母数字/生活图形）与文案
@@ -51,7 +54,8 @@ node scripts/test-track.js    # 轨道与追踪指标纯函数
 node scripts/test-mirror.js   # 倒序 / 镜像出题与统计纯函数
 node scripts/test-figure-mirror.js  # 镜像图形出题、错误分类与统计纯函数
 node scripts/test-glyph-mirror.js   # 镜像数字/字母匹配出题、候选构造与统计纯函数
-node scripts/smoke-pages.js   # 追踪页、倒序/镜像页、镜像图形页、字形匹配页与结果页冒烟测试
+node scripts/test-digit-read-enhanced.js  # 增强版数字阅读出题、排版与统计纯函数
+node scripts/smoke-pages.js   # 追踪页、倒序/镜像页、镜像图形页、字形匹配页、增强版数字阅读页与结果页冒烟测试
 ```
 
 ## 参考文档

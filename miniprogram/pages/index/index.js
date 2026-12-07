@@ -1,6 +1,7 @@
 // pages/index/index.js
 const ROUTES = {
   "digit-read": "/pages/digit-read/index",
+  "digit-read-enhanced": "/pages/digit-read-enhanced/index",
   "track-click": "/pages/track-click/index",
   "digit-mirror": "/pages/digit-mirror/index",
   "figure-mirror": "/pages/figure-mirror/index",
@@ -19,6 +20,14 @@ Page({
         name: "数字顺序点击阅读测试",
         desc: "数字随机分布，按 1、2、3… 的顺序快速定位，评估视觉搜索与顺序定位",
         meta: "3×3 – 6×6 · 4 档难度",
+        tag: "可开始",
+        enabled: true,
+      },
+      {
+        id: "digit-read-enhanced",
+        name: "数字快速阅读（增强版）",
+        desc: "0–9 随机组成的 1–3 位数字不规则排布，按数字大小从小到大依次点读，评估阅读速度与阅读准确性",
+        meta: "30 / 50 / 80 / 100 个数字 · 取值 0–999 · 4 档难度",
         tag: "可开始",
         enabled: true,
       },
@@ -63,7 +72,7 @@ Page({
         enabled: false,
       },
     ],
-    version: "v0.5.0",
+    version: "v0.6.0",
   },
 
   onModuleTap(e) {

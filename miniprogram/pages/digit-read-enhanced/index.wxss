@@ -1,0 +1,277 @@
+/**pages/digit-read-enhanced/index.wxss**/
+.page {
+  padding: 0 24rpx 60rpx;
+}
+
+/* ---------- 说明页 ---------- */
+.hero {
+  padding: 40rpx 8rpx 8rpx;
+}
+
+.hero-title {
+  font-size: 46rpx;
+  font-weight: 700;
+  color: #16211e;
+}
+
+.hero-desc {
+  margin-top: 14rpx;
+  font-size: 27rpx;
+  color: #6b7280;
+  line-height: 1.7;
+}
+
+.rule {
+  display: flex;
+  align-items: flex-start;
+  padding: 10rpx 0;
+}
+
+.rule-no {
+  flex-shrink: 0;
+  width: 34rpx;
+  height: 34rpx;
+  margin: 6rpx 16rpx 0 0;
+  line-height: 34rpx;
+  text-align: center;
+  border-radius: 50%;
+  background: #e7f5ef;
+  color: #2e7d6b;
+  font-size: 22rpx;
+}
+
+.rule-text {
+  flex: 1;
+  font-size: 26rpx;
+  color: #4b5563;
+  line-height: 1.7;
+}
+
+.levels {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0 -8rpx;
+}
+
+.level {
+  width: calc(50% - 16rpx);
+  margin: 8rpx;
+  padding: 20rpx;
+  box-sizing: border-box;
+  border: 2rpx solid #e5e8ec;
+  border-radius: 16rpx;
+  background: #ffffff;
+}
+
+.level-active {
+  border-color: #2e7d6b;
+  background: #f3faf7;
+}
+
+.level-name {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #16211e;
+}
+
+.level-summary {
+  margin-top: 6rpx;
+  font-size: 22rpx;
+  color: #6b7280;
+}
+
+/* ---------- 排列示例 ---------- */
+.example-lines {
+  padding: 18rpx 22rpx;
+  border-radius: 16rpx;
+  background: #f7f9fa;
+  font-size: 30rpx;
+  font-weight: 600;
+  letter-spacing: 2rpx;
+  line-height: 1.9;
+  color: #1f2329;
+}
+
+.note-text {
+  margin-top: 14rpx;
+  font-size: 24rpx;
+  color: #6b7280;
+  line-height: 1.7;
+}
+
+.foot-note {
+  margin-top: 20rpx;
+  text-align: center;
+  font-size: 22rpx;
+  color: #9aa1a9;
+}
+
+/* ---------- 倒计时 ---------- */
+.countdown-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 72vh;
+}
+
+.countdown-label {
+  font-size: 26rpx;
+  color: #6b7280;
+  letter-spacing: 4rpx;
+}
+
+.countdown-num {
+  margin: 24rpx 0;
+  font-size: 200rpx;
+  font-weight: 700;
+  line-height: 1;
+  color: #2e7d6b;
+}
+
+.countdown-num-text {
+  font-size: 120rpx;
+}
+
+.countdown-hint {
+  max-width: 560rpx;
+  font-size: 24rpx;
+  color: #9aa1a9;
+  text-align: center;
+}
+
+/* ---------- 阅读区 ---------- */
+.hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 28rpx 8rpx 18rpx;
+}
+
+.hud-count {
+  font-size: 40rpx;
+  font-weight: 700;
+  color: #2e7d6b;
+}
+
+.hud-total {
+  margin-left: 4rpx;
+  font-size: 26rpx;
+  color: #9aa1a9;
+}
+
+.hud-right {
+  display: flex;
+  align-items: center;
+}
+
+.hud-order {
+  margin-right: 14rpx;
+  font-size: 24rpx;
+  color: #2e7d6b;
+}
+
+.hud-level {
+  padding: 6rpx 16rpx;
+  border-radius: 999rpx;
+  background: #ffffff;
+  font-size: 22rpx;
+  color: #6b7280;
+}
+
+.read-stage {
+  position: relative;
+  width: 702rpx;
+  border-radius: 20rpx;
+  background: #ffffff;
+  box-shadow: 0 4rpx 24rpx rgba(22, 33, 30, 0.04);
+}
+
+.number {
+  position: absolute;
+  display: block;
+  box-sizing: border-box;
+  padding: 0 2rpx;
+  border-radius: 10rpx;
+  text-align: center;
+  font-weight: 600;
+  letter-spacing: 1rpx;
+  color: #1f2329;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.number-done {
+  background: #e7f5ef;
+  color: #2e7d6b;
+}
+
+.number-wrong {
+  background: #fdecea;
+  color: #c0392b;
+  animation: number-shake 0.28s ease;
+}
+
+@keyframes number-shake {
+  0% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-6rpx);
+  }
+  50% {
+    transform: translateX(6rpx);
+  }
+  75% {
+    transform: translateX(-4rpx);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+.error-tip {
+  height: 60rpx;
+  line-height: 60rpx;
+  text-align: center;
+  font-size: 24rpx;
+  color: #c0392b;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.error-tip-show {
+  opacity: 1;
+}
+
+/* ---------- 完成遮罩 ---------- */
+.done-mask {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(22, 33, 30, 0.35);
+}
+
+.done-card {
+  width: 420rpx;
+  padding: 48rpx 0;
+  border-radius: 24rpx;
+  background: #ffffff;
+  text-align: center;
+}
+
+.done-title {
+  font-size: 34rpx;
+  font-weight: 600;
+  color: #16211e;
+}
+
+.done-sub {
+  margin-top: 12rpx;
+  font-size: 24rpx;
+  color: #6b7280;
+}

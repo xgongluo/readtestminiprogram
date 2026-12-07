@@ -742,6 +742,122 @@ async function runGlyphResult(env, report) {
   assert.ok(last.url.indexOf("instruction=mixed") > 0);
 }
 
+async function runEnhancedTrial(env) {
+  const config = loadPageConfig(
+    path.join("miniprogram", "pages", "digit-read-enhanced", "index.js")
+  );
+  const page = createPage(config);
+  page.onLoad({ level: "E1" });
+  assert.strictEqual(page.data.level.id, "E1");
+  assert.strictEqual(page.data.level.count, 30);
+  assert.strictEqual(page.data.fontSize, 50);
+
+  page.onStart();
+  assert.strictEqual(page.data.phase, "ready");
+  assert.strictEqual(page.data.items.length, 30);
+  assert.ok(page.data.stageHeight > 0, "stage height should be set");
+  assert.strictEqual(page.data.total, 30);
+
+  page.clearCountdown();
+  page.beginRun();
+  assert.strictEqual(page.data.phase, "running");
+
+  // 先误点第 4 小的数字（跳读），再按数值从小到大读完全部数字
+  const sequence = page._sequence;
+  assert.strictEqual(sequence.length, 30);
+  const skipIdx = sequence[3];
+  page._lastTapAt = 0;
+  page.onItemTap({ currentTarget: { dataset: { idx: skipIdx } } });
+  assert.strictEqual(page.data.completed, 0);
+  assert.ok(page.data.errorTip.length > 0);
+  assert.strictEqual(page.data.wrongId, skipIdx);
+  if (page._flashTimer) {
+    clearTimeout(page._flashTimer);
+    page._flashTimer = null;
+  }
+
+  for (let rank = 0; rank < 30; rank++) {
+    page._lastTapAt = 0;
+    page.onItemTap({ currentTarget: { dataset: { idx: sequence[rank] } } });
+    assert.strictEqual(page.data.completed, rank + 1);
+  }
+
+  await sleep(20);
+  const report = app.globalData.lastResult;
+  assert.ok(report, "enhanced report should be written");
+  assert.strictEqual(report.mode, "digit-read-enhanced");
+  assert.strictEqual(report.levelId, "E1");
+  assert.strictEqual(report.totalItems, 30);
+  assert.strictEqual(report.itemCount, 30);
+  assert.strictEqual(report.correctCount, 30);
+  assert.strictEqual(report.errorCount, 1);
+  assert.strictEqual(report.skipCount, 1);
+  assert.strictEqual(report.regressionCount, 0);
+  assert.strictEqual(report.taps, 31);
+  assert.ok(report.accuracy > 0.9 && report.accuracy < 1);
+  assert.ok(report.perItem >= 0);
+  assert.ok(report.itemsPerSecond >= 0);
+  assert.ok(report.errorList.length === 1);
+  assert.strictEqual(report.errorList[0].type, "skip");
+  assert.strictEqual(report.errorList[0].expectedRank, 1);
+  assert.strictEqual(page.data.phase, "done");
+
+  page.onUnload();
+  return report;
+}
+
+async function runEnhancedInterrupt(env) {
+  const config = loadPageConfig(
+    path.join("miniprogram", "pages", "digit-read-enhanced", "index.js")
+  );
+  const page = createPage(config);
+  page.onLoad({});
+  page.onStart();
+  page.clearCountdown();
+  page.beginRun();
+  assert.strictEqual(page.data.phase, "running");
+
+  page.onHide();
+  assert.strictEqual(page._interrupted, true);
+  page.onShow();
+  assert.strictEqual(page.data.phase, "intro");
+  assert.strictEqual(page.data.items.length, 0);
+  assert.strictEqual(page._finished, true);
+
+  const toast = env.toasts[env.toasts.length - 1];
+  assert.ok(toast && toast.title.indexOf("中断") >= 0, "应提示本次已中断");
+  page.onUnload();
+}
+
+async function runEnhancedResult(env, report) {
+  const config = loadPageConfig(
+    path.join("miniprogram", "pages", "result", "index.js")
+  );
+
+  app.globalData.lastResult = report;
+  const page = createPage(config);
+  page.onLoad();
+
+  assert.strictEqual(page.data.isMirror, false);
+  assert.strictEqual(page.data.isTrack, false);
+  assert.strictEqual(page.data.isFigureMirror, false);
+  assert.strictEqual(page.data.isGlyphMirror, false);
+  assert.strictEqual(page.data.metrics.length, 4);
+  assert.strictEqual(page.data.ratings.length, 4);
+  assert.ok(page.data.accuracyPct.indexOf("%") > 0);
+  assert.strictEqual(page.data.enhancedRows.length, 10);
+  assert.ok(page.data.overall);
+  assert.strictEqual(page.data.errorChips.length, 1);
+
+  page.onRetry();
+  const last = env.redirects[env.redirects.length - 1];
+  assert.ok(
+    last && last.url.indexOf("/pages/digit-read-enhanced/index") === 0,
+    "unexpected retry redirect: " + JSON.stringify(last)
+  );
+  assert.ok(last.url.indexOf("level=E1") > 0);
+}
+
 async function main() {
   const env = createEnv("ios");
 
@@ -798,6 +914,16 @@ async function main() {
 
   await runGlyphResult(glyphEnv, glyphReport);
   console.log("ok   glyph mirror result page");
+
+  const enhancedEnv = createEnv("ios");
+  const enhancedReport = await runEnhancedTrial(enhancedEnv);
+  console.log("ok   enhanced digit read trial");
+
+  await runEnhancedInterrupt(enhancedEnv);
+  console.log("ok   enhanced digit read interrupt");
+
+  await runEnhancedResult(enhancedEnv, enhancedReport);
+  console.log("ok   enhanced digit read result page");
 
   console.log("\nsmoke tests passed");
 }

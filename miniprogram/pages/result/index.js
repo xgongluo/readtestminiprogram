@@ -1,12 +1,15 @@
 // pages/result/index.js
 // 展示本次评估结果。当前版本不落库，结果仅从 globalData 读取。
-// 支持数字顺序点击（schulte）、动态数字追踪点击（track-click）、
-// 倒序 / 镜像数字阅读（digit-mirror）、镜像图形判断（figure-mirror）与
-// 镜像数字 / 字母匹配（glyph-mirror）。
+// 支持数字顺序点击（schulte）、数字快速阅读增强版（digit-read-enhanced）、
+// 动态数字追踪点击（track-click）、倒序 / 镜像数字阅读（digit-mirror）、
+// 镜像图形判断（figure-mirror）与镜像数字 / 字母匹配（glyph-mirror）。
 
 const { TYPE_TEXT } = require("../../utils/mirror-config");
 const { ERROR_TEXT } = require("../../utils/figure-config");
 const { ERROR_TEXT: GLYPH_ERROR_TEXT } = require("../../utils/glyph-mirror-config");
+const {
+  ERROR_TEXT: ENHANCED_ERROR_TEXT,
+} = require("../../utils/digit-read-enhanced-config");
 
 const SEVERITY = { good: 0, fair: 1, risk: 2 };
 const LABELS = { good: "良好", fair: "一般", risk: "需关注" };
@@ -46,6 +49,13 @@ const THRESHOLDS = {
     rtMs: { good: 2200, fair: 3600 },
     sameError: { good: 10, fair: 25 },
     mirrorError: { good: 10, fair: 30 },
+  },
+  // 数字快速阅读增强版。perItem / launch 为毫秒，其余为百分比
+  enhanced: {
+    perItem: { good: 900, fair: 1700 },
+    errorRate: { good: 3, fair: 8 },
+    rhythmCv: { good: 30, fair: 50 },
+    launch: { good: 1500, fair: 2500 },
   },
 };
 
@@ -131,6 +141,7 @@ Page({
     glyphRows: [],
     glyphInstructionRows: [],
     glyphPoolRows: [],
+    enhancedRows: [],
   },
 
   onLoad() {
@@ -153,6 +164,11 @@ Page({
 
     if (report.mode === "glyph-mirror") {
       this.loadGlyphMirrorReport(report);
+      return;
+    }
+
+    if (report.mode === "digit-read-enhanced") {
+      this.loadEnhancedReport(report);
       return;
     }
 
@@ -525,6 +541,97 @@ Page({
     });
   },
 
+  loadEnhancedReport(report) {
+    const total = report.totalItems || 0;
+    const errorRatePct = total ? (report.errorCount / total) * 100 : 100;
+    const cvPct =
+      report.avgInterval > 0
+        ? (report.stdInterval / report.avgInterval) * 100
+        : null;
+
+    const speedLevel = rate(report.perItem, THRESHOLDS.enhanced.perItem);
+    const accuracyLevel = rate(errorRatePct, THRESHOLDS.enhanced.errorRate);
+    const rhythmLevel = rate(cvPct, THRESHOLDS.enhanced.rhythmCv);
+    const launchLevel = rate(
+      report.firstTapLatency == null ? 99999 : report.firstTapLatency,
+      THRESHOLDS.enhanced.launch
+    );
+    const overall = worstLevel([
+      speedLevel,
+      accuracyLevel,
+      rhythmLevel,
+      launchLevel,
+    ]);
+
+    const metrics = [
+      {
+        label: "阅读速度",
+        value: (report.itemsPerSecond || 0).toFixed(2) + " 个/秒",
+      },
+      { label: "每个平均用时", value: fmtSec(report.perItem, 2) },
+      { label: "阅读准确性", value: fmtPct(report.accuracy) },
+      { label: "首个反应", value: fmtSec(report.firstTapLatency, 2) },
+    ];
+
+    const ratings = [
+      { label: "阅读速度", level: speedLevel, text: LABELS[speedLevel] },
+      {
+        label: "阅读准确性",
+        level: accuracyLevel,
+        text: LABELS[accuracyLevel],
+      },
+      {
+        label: "节奏稳定性",
+        level: rhythmLevel,
+        text: LABELS[rhythmLevel],
+      },
+      { label: "启动反应", level: launchLevel, text: LABELS[launchLevel] },
+    ];
+
+    const rows = [
+      { label: "数字总数", value: total + " 个" },
+      { label: "正确点读", value: report.correctCount + " / " + total },
+      { label: "跳读（点到更大）", value: (report.skipCount || 0) + " 次" },
+      { label: "回读（点到更小）", value: (report.regressionCount || 0) + " 次" },
+      { label: "跳过数字数", value: (report.skippedItems || 0) + " 个" },
+      { label: "总用时", value: fmtSec(report.totalTime, 2) },
+      { label: "平均点读间隔", value: fmtSec(report.avgInterval, 2) },
+      { label: "最短间隔", value: fmtSec(report.minInterval, 2) },
+      { label: "最长停顿", value: fmtSec(report.maxInterval, 2) },
+      {
+        label: "节奏波动",
+        value: cvPct == null ? "—" : Math.round(cvPct) + "%",
+      },
+    ];
+
+    const errorChips = (report.errorList || []).map(function (err, index) {
+      return {
+        id: index,
+        text: "第 " + err.index + " 个 · 第" + err.row + "行第" + err.col + "列",
+        detail: ENHANCED_ERROR_TEXT[err.type] || "点读错误",
+        hint:
+          "应点 " + err.expectedText + "（第 " + err.expectedRank + " 小） · 实点 " +
+          err.actualText,
+      };
+    });
+
+    this.setData({
+      report,
+      isTrack: false,
+      isMirror: false,
+      isFigureMirror: false,
+      isGlyphMirror: false,
+      timeText: toSeconds(report.totalTime, 1),
+      accuracyPct: fmtPct(report.accuracy),
+      metrics,
+      ratings,
+      overall,
+      overallText: LABELS[overall],
+      errorChips,
+      enhancedRows: rows,
+    });
+  },
+
   loadMirrorReport(report) {
     const total = report.totalTrials || 0;
     const errorTypes = report.errorTypes || {
@@ -851,6 +958,14 @@ Page({
 
   onRetry() {
     const report = this.data.report;
+    if (report && report.mode === "digit-read-enhanced") {
+      wx.redirectTo({
+        url:
+          "/pages/digit-read-enhanced/index" +
+          (report.levelId ? "?level=" + report.levelId : ""),
+      });
+      return;
+    }
     if (report && report.mode === "track-click") {
       wx.redirectTo({
         url:

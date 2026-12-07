@@ -2,6 +2,7 @@
   "pages": [
     "pages/index/index",
     "pages/digit-read/index",
+    "pages/digit-read-enhanced/index",
     "pages/track-click/index",
     "pages/digit-mirror/index",
     "pages/figure-mirror/index",
