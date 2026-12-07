@@ -14,13 +14,6 @@
   color: #16211e;
 }
 
-.hero-desc {
-  margin-top: 14rpx;
-  font-size: 27rpx;
-  color: #6b7280;
-  line-height: 1.7;
-}
-
 .rule {
   display: flex;
   align-items: flex-start;
@@ -163,12 +156,6 @@
 .hud-right {
   display: flex;
   align-items: center;
-}
-
-.hud-order {
-  margin-right: 14rpx;
-  font-size: 24rpx;
-  color: #2e7d6b;
 }
 
 .hud-level {

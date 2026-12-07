@@ -14,13 +14,6 @@
   color: #16211e;
 }
 
-.hero-desc {
-  margin-top: 14rpx;
-  font-size: 27rpx;
-  color: #6b7280;
-  line-height: 1.7;
-}
-
 .rule {
   display: flex;
   align-items: flex-start;
@@ -202,10 +195,11 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 52rpx;
-  margin-bottom: 12rpx;
+  height: 64rpx;
+  margin-bottom: 16rpx;
   border-radius: 999rpx;
-  font-size: 24rpx;
+  font-size: 30rpx;
+  font-weight: 600;
 }
 
 .follow-idle {

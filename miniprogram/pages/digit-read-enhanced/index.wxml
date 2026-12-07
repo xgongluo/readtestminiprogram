@@ -2,23 +2,22 @@
 <view class="page">
   <block wx:if="{{phase === 'intro'}}">
     <view class="hero">
-      <view class="hero-title">数字快速阅读（增强版）</view>
-      <view class="hero-desc">屏幕会出现由 0–9 随机组成的数字，每个 1–3 位、取值小于 1000，位置完全打乱。请按数字大小从小到大，依次点出当前还没点过的最小数字。</view>
+      <view class="hero-title">按大小点数字</view>
     </view>
 
     <view class="card">
       <view class="card-title">任务规则</view>
       <view class="rule">
         <text class="rule-no">1</text>
-        <text class="rule-text">数字的位置和大小都没有规律，不要按位置顺序，只按数值大小点读。</text>
+        <text class="rule-text">数字长短、位置都没有规律，只按数值大小点读。</text>
       </view>
       <view class="rule">
         <text class="rule-no">2</text>
-        <text class="rule-text">每次点出「还没点过的数字中最小的一个」，直到点完最大的数字。</text>
+        <text class="rule-text">每次点出「还没点过的最小数字」，直到点完最大的。</text>
       </view>
       <view class="rule">
         <text class="rule-no">3</text>
-        <text class="rule-text">点对后数字变绿；点到更大的数字算跳读，点到更小的数字算回读，都不会前进。</text>
+        <text class="rule-text">点对后数字变绿；点到更大的算跳读、更小的算回读，都不前进。</text>
       </view>
       <view class="rule">
         <text class="rule-no">4</text>
@@ -77,9 +76,12 @@
         <text class="hud-total">/ {{total}}</text>
       </view>
       <view class="hud-right">
-        <text class="hud-order">从小到大</text>
         <text class="hud-level">{{level.name}}</text>
       </view>
+    </view>
+
+    <view class="task-cue-wrap">
+      <text class="task-cue">从小到大点数字</text>
     </view>
 
     <view class="read-stage" style="height:{{stageHeight}}rpx;">

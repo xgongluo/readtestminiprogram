@@ -178,7 +178,7 @@ async function runTapTrial(env, config) {
   assert.strictEqual(page.data.phase, "running");
 
   // 点击节奏提示：未命中 → 正常 → 接近超时（黄）→ 已超时（红）
-  assert.strictEqual(page.data.tapTip, "点中目标后继续点，不要停");
+  assert.strictEqual(page.data.tapTip, "点中目标后不要停");
   const tapGap = page.data.level.gapThresholdMs;
   page._lastHitT = 0;
   page._trialT = Math.round(tapGap * 0.8);
@@ -263,8 +263,8 @@ async function runFollowTrial(env, config) {
   });
   assert.strictEqual(page.data.followState, "seek");
   assert.ok(
-    page.data.followText.indexOf("数字下方") >= 0,
-    "引导文案应提示按在数字下方，实际：" + page.data.followText
+    page.data.followText.indexOf("套住") >= 0,
+    "引导文案应提示用圈套住数字，实际：" + page.data.followText
   );
   // 按在数字下方 offset 处：光标正好落在数字上
   page.onTouchMove({

@@ -2,26 +2,21 @@
 <view class="page">
   <block wx:if="{{phase === 'intro'}}">
     <view class="hero">
-      <view class="hero-title">镜像图形判断</view>
-      <view class="hero-desc">屏幕左右各呈现一个图形。请判断右侧图形是否为左侧图形的「左右镜像」，并点击「是」或「否」。图形会从简单线条逐步过渡到复杂轮廓、字母数字与生活图形。</view>
+      <view class="hero-title">判断左右镜像</view>
     </view>
 
     <view class="card">
       <view class="card-title">任务规则</view>
       <view class="rule">
         <text class="rule-no">1</text>
-        <text class="rule-text">左侧图形是参照，只判断右侧图形与它是否为左右镜像关系。</text>
+        <text class="rule-text">左侧图形是参照，只判断右侧是否为它的左右镜像。</text>
       </view>
       <view class="rule">
         <text class="rule-no">2</text>
-        <text class="rule-text">只有沿竖直轴左右翻转才算「是」；完全相同、上下翻转、旋转 180° 都算「否」。</text>
+        <text class="rule-text">每题只作答一次，点击后自动进入下一题。</text>
       </view>
       <view class="rule">
         <text class="rule-no">3</text>
-        <text class="rule-text">每题只作答一次，点击后自动进入下一题；尽量又快又准。</text>
-      </view>
-      <view class="rule">
-        <text class="rule-no">4</text>
         <text class="rule-text">图形没有文字提示，请依据轮廓与朝向判断，不要旋转手机。</text>
       </view>
     </view>
@@ -72,11 +67,11 @@
       <text class="hud-correct">{{correctCount}} 题正确</text>
     </view>
 
+    <view class="task-cue-wrap">
+      <text class="task-cue">右图是左图的左右镜像吗？</text>
+    </view>
+
     <view class="stage-card">
-      <view class="stage-head" wx:if="{{phase === 'running'}}">
-        <text class="stage-cue">右侧是左侧的左右镜像吗？</text>
-        <text class="stage-level">{{level.name}}</text>
-      </view>
       <view class="stage-wrap" style="width:{{stageW}}px;height:{{stageH}}px;">
         <canvas
           type="2d"
@@ -101,8 +96,6 @@
     </view>
 
     <view class="feedback {{feedbackTone === 'good' ? 'feedback-good' : ''}} {{feedbackTone === 'bad' ? 'feedback-bad' : ''}}">{{feedbackText}}</view>
-
-    <view wx:if="{{phase === 'running' && !answered}}" class="answer-hint">判断左右两个图形是否为镜像关系</view>
 
     <view wx:if="{{phase === 'done'}}" class="done-mask">
       <view class="done-card">

@@ -52,8 +52,7 @@ Page({
 
     instructionId: "same",
     instructionText: "找正像",
-    instructionPrompt: "找出与标准完全相同的正像",
-    instructionRule: "方向不变、字符相同",
+    instructionRule: "字符相同",
 
     correctCount: 0,
     selectedIndex: -1,
@@ -269,7 +268,6 @@ Page({
         optionFontSize: fontFor(trial.options.length),
         instructionId: trial.instruction,
         instructionText: info.name,
-        instructionPrompt: trial.prompt,
         instructionRule: info.rule,
         selectedIndex: -1,
         correctIndex: trial.correctIndex,

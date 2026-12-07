@@ -66,3 +66,20 @@ button:focus {
   font-size: 30rpx;
   text-align: center;
 }
+
+/* 试次中的一句话提示：居中、醒目、尽量一眼看懂 */
+.task-cue-wrap {
+  margin: 6rpx 0 18rpx;
+  text-align: center;
+}
+
+.task-cue {
+  display: inline-block;
+  padding: 12rpx 32rpx;
+  border-radius: 999rpx;
+  background: #e7f5ef;
+  color: #2e7d6b;
+  font-size: 34rpx;
+  font-weight: 700;
+  letter-spacing: 1rpx;
+}

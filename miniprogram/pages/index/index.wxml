@@ -14,14 +14,7 @@
     data-id="{{item.id}}"
     bindtap="onModuleTap"
   >
-    <view class="module-main">
-      <view class="module-head">
-        <text class="module-name">{{item.name}}</text>
-        <text class="module-tag">{{item.tag}}</text>
-      </view>
-      <view class="module-desc">{{item.desc}}</view>
-      <view class="module-meta">{{item.meta}}</view>
-    </view>
+    <text class="module-name">{{item.name}}</text>
     <view class="module-arrow">›</view>
   </view>
 

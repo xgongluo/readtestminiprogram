@@ -2,15 +2,14 @@
 <view class="page">
   <block wx:if="{{phase === 'intro'}}">
     <view class="hero">
-      <view class="hero-title">数字顺序点击阅读测试</view>
-      <view class="hero-desc">数字 1–{{level.rows * level.cols}} 随机分布在方格里，请按 1、2、3… 的顺序依次点击。找到后不要停留，立即找下一个。</view>
+      <view class="hero-title">按顺序点数字</view>
     </view>
 
     <view class="card">
       <view class="card-title">任务规则</view>
       <view class="rule">
         <text class="rule-no">1</text>
-        <text class="rule-text">数字随机打乱，不按位置排列，只按数字大小顺序点击。</text>
+        <text class="rule-text">数字位置随机打乱，按 1、2、3… 的顺序依次点击。</text>
       </view>
       <view class="rule">
         <text class="rule-no">2</text>
@@ -62,9 +61,12 @@
         <text class="hud-total">/ {{total}}</text>
       </view>
       <view class="hud-right">
-        <text class="hud-order">1 → 2 → 3 …</text>
         <text class="hud-level">{{level.name}}</text>
       </view>
+    </view>
+
+    <view class="task-cue-wrap">
+      <text class="task-cue">按 1 → 2 → 3… 点</text>
     </view>
 
     <view class="grid">

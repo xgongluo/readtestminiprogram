@@ -181,9 +181,7 @@ Page({
       timeLeft: Math.ceil(this.data.level.durationMs / 1000),
       followState: "idle",
       followText:
-        this.data.answerMode === "follow"
-          ? "按住数字下方的绿色虚线圈"
-          : "",
+        this.data.answerMode === "follow" ? "按住下方虚线圈" : "",
     });
 
     const self = this;
@@ -368,7 +366,7 @@ Page({
     this._lastHitT = null;
     this._tapTipState = "idle";
     this._tapTipText =
-      this.data.answerMode === "tap" ? "点中目标后继续点，不要停" : "";
+      this.data.answerMode === "tap" ? "点中目标后不要停" : "";
     wx.setKeepScreenOn({ keepScreenOn: true, fail() {} });
     this.setData({
       phase: "running",
@@ -381,10 +379,10 @@ Page({
         this.data.answerMode === "follow"
           ? this._captured
             ? "跟住了"
-            : "按住数字下方，用上方圆圈跟住目标"
+            : "按住数字下方，跟住圆圈"
           : "",
       tapTip:
-        this.data.answerMode === "tap" ? "点中目标后继续点，不要停" : "",
+        this.data.answerMode === "tap" ? "点中目标后不要停" : "",
       tapTipState: "idle",
     });
   },
@@ -572,16 +570,16 @@ Page({
 
     const last = this._lastHitT;
     let state = "idle";
-    let text = "点中目标后继续点，不要停";
+    let text = "点中目标后不要停";
 
     if (last != null) {
       const elapsed = this._trialT - last;
       if (elapsed >= gap) {
         state = "late";
-        text = "已中断，继续点目标";
+        text = "中断了，继续点";
       } else if (elapsed >= gap * 0.6) {
         state = "warn";
-        text = "快超时了，继续点";
+        text = "快超时，继续点";
       } else {
         text = "继续点，不要停";
       }
@@ -607,10 +605,10 @@ Page({
     if (state === this._followState) return;
     this._followState = state;
 
-    let text = "按住数字下方，用上方圆圈跟住目标";
-    if (state === "seek") text = "手指移到数字下方，让圆圈套住数字";
+    let text = "按住数字下方，跟住圆圈";
+    if (state === "seek") text = "手指下移，让圈套住数字";
     else if (state === "on") text = "跟住了";
-    else if (state === "off") text = "偏离目标了";
+    else if (state === "off") text = "偏离了，移到数字下方";
 
     this.setData({ followState: state, followText: text });
 

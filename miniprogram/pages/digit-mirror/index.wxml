@@ -2,8 +2,7 @@
 <view class="page">
   <block wx:if="{{phase === 'intro'}}">
     <view class="hero">
-      <view class="hero-title">倒序与镜像数字阅读</view>
-      <view class="hero-desc">屏幕会呈现倒着排列、或像照镜子一样左右翻转的数字串。请判断它本来的正确读法，并点击对应选项。</view>
+      <view class="hero-title">判断数字读法</view>
     </view>
 
     <view class="card">
@@ -82,12 +81,14 @@
       <text class="hud-correct">{{correctCount}} 题正确</text>
     </view>
 
+    <view class="task-cue-wrap">
+      <text class="task-cue">选出正确读法</text>
+    </view>
+
     <view class="stimulus-card">
       <view class="stimulus-top">
         <text class="mode-pill mode-{{trial.mode}}">{{trial.modeText}}</text>
-        <text class="stimulus-cue">选出正确读法</text>
       </view>
-      <view class="stimulus-prompt">{{trial.prompt}}</view>
       <view class="stimulus-stage">
         <view
           class="stimulus-digits {{trial.mirrored ? 'stimulus-mirrored' : ''}}"

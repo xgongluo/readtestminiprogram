@@ -2,26 +2,21 @@
 <view class="page">
   <block wx:if="{{phase === 'intro'}}">
     <view class="hero">
-      <view class="hero-title">镜像数字/字母匹配</view>
-      <view class="hero-desc">先看顶部标准字符，再按当前指令从候选里点出匹配项。指令分为「找正像」和「找镜像」，考察镜像辨别与字符身份判断。</view>
+      <view class="hero-title">按指令找字符</view>
     </view>
 
     <view class="card">
       <view class="card-title">任务规则</view>
       <view class="rule">
         <text class="rule-no">1</text>
-        <text class="rule-text">每题顶部只有一个正像标准字符，所有候选都由它或相似字符翻转而来。</text>
+        <text class="rule-text">顶部只有一个标准字符，候选都由它或相似字符翻转而来。</text>
       </view>
       <view class="rule">
         <text class="rule-no">2</text>
-        <text class="rule-text">找正像：选出方向不变、与标准完全相同的字符。</text>
+        <text class="rule-text">按顶部指令作答：找正像选方向不变的，找镜像选左右翻转的。</text>
       </view>
       <view class="rule">
         <text class="rule-no">3</text>
-        <text class="rule-text">找镜像：选出标准沿竖直轴左右翻转后的样子。</text>
-      </view>
-      <view class="rule">
-        <text class="rule-no">4</text>
         <text class="rule-text">每题只有一个正确项，点击后自动进入下一题；尽量又快又准。</text>
       </view>
     </view>
@@ -100,12 +95,8 @@
       <text class="hud-correct">{{correctCount}} 题正确</text>
     </view>
 
-    <view class="instruction-bar">
-      <view class="cue cue-{{instructionId}}">
-        <text class="cue-label">指令</text>
-        <text class="cue-text">{{instructionText}}</text>
-      </view>
-      <text class="cue-rule">{{instructionRule}}</text>
+    <view class="task-cue-wrap">
+      <text class="task-cue">{{instructionText}} · {{instructionRule}}</text>
     </view>
 
     <view class="target-card">
@@ -116,7 +107,6 @@
       <view class="target-stage">
         <text class="target-glyph">{{trial.target}}</text>
       </view>
-      <view class="target-prompt">{{instructionPrompt}}</view>
     </view>
 
     <view class="options cols-{{optionCols}}">
@@ -135,8 +125,6 @@
     </view>
 
     <view class="feedback {{feedbackTone === 'good' ? 'feedback-good' : ''}} {{feedbackTone === 'bad' ? 'feedback-bad' : ''}}">{{feedbackText}}</view>
-
-    <view wx:if="{{phase === 'running' && !answered}}" class="answer-hint">点击你认为匹配的选项</view>
 
     <view wx:if="{{phase === 'done'}}" class="done-mask">
       <view class="done-card">

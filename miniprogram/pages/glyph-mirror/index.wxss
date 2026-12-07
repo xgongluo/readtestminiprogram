@@ -14,13 +14,6 @@
   color: #16211e;
 }
 
-.hero-desc {
-  margin-top: 14rpx;
-  font-size: 27rpx;
-  color: #6b7280;
-  line-height: 1.7;
-}
-
 .rule {
   display: flex;
   align-items: flex-start;
@@ -222,49 +215,6 @@
   color: #2e7d6b;
 }
 
-.instruction-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: 14rpx;
-  padding: 0 8rpx;
-}
-
-.cue {
-  display: flex;
-  align-items: center;
-  padding: 8rpx 18rpx 8rpx 8rpx;
-  border-radius: 999rpx;
-}
-
-.cue-same {
-  background: #e7f5ef;
-  color: #2e7d6b;
-}
-
-.cue-mirror {
-  background: #eaf0fd;
-  color: #3b5bdb;
-}
-
-.cue-label {
-  margin-right: 10rpx;
-  padding: 2rpx 10rpx;
-  border-radius: 999rpx;
-  background: rgba(255, 255, 255, 0.72);
-  font-size: 19rpx;
-}
-
-.cue-text {
-  font-size: 25rpx;
-  font-weight: 600;
-}
-
-.cue-rule {
-  font-size: 21rpx;
-  color: #9aa1a9;
-}
-
 .target-card {
   margin-top: 16rpx;
   padding: 22rpx 24rpx 18rpx;
@@ -305,14 +255,6 @@
   font-weight: 700;
   line-height: 1;
   color: #16211e;
-}
-
-.target-prompt {
-  padding-top: 12rpx;
-  border-top: 1rpx solid #f0f2f4;
-  text-align: center;
-  font-size: 24rpx;
-  color: #6b7280;
 }
 
 .options {
@@ -411,13 +353,6 @@
 
 .feedback-bad {
   color: #c0392b;
-}
-
-.answer-hint {
-  margin-top: 2rpx;
-  text-align: center;
-  font-size: 22rpx;
-  color: #9aa1a9;
 }
 
 /* ---------- 完成遮罩 ---------- */

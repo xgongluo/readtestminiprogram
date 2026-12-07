@@ -37,56 +37,27 @@
 .module {
   display: flex;
   align-items: center;
-  padding: 28rpx;
+  padding: 26rpx 28rpx;
   background: #ffffff;
   border-radius: 20rpx;
   box-shadow: 0 4rpx 20rpx rgba(22, 33, 30, 0.04);
 }
 
 .module + .module {
-  margin-top: 20rpx;
-}
-
-.module-main {
-  flex: 1;
-}
-
-.module-head {
-  display: flex;
-  align-items: center;
+  margin-top: 14rpx;
 }
 
 .module-name {
-  font-size: 32rpx;
+  flex: 1;
+  font-size: 30rpx;
   font-weight: 600;
   color: #16211e;
 }
 
-.module-tag {
-  margin-left: 12rpx;
-  padding: 4rpx 12rpx;
-  border-radius: 999rpx;
-  background: #e7f5ef;
-  color: #2e7d6b;
-  font-size: 20rpx;
-}
-
-.module-desc {
-  margin-top: 10rpx;
-  font-size: 25rpx;
-  color: #6b7280;
-  line-height: 1.6;
-}
-
-.module-meta {
-  margin-top: 12rpx;
-  font-size: 23rpx;
-  color: #9aa1a9;
-}
-
 .module-arrow {
   margin-left: 16rpx;
-  font-size: 44rpx;
+  font-size: 40rpx;
+  line-height: 1;
   color: #c4c9cf;
 }
 
