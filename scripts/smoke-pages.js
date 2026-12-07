@@ -177,6 +177,24 @@ async function runTapTrial(env, config) {
   page.beginRun();
   assert.strictEqual(page.data.phase, "running");
 
+  // 点击节奏提示：未命中 → 正常 → 接近超时（黄）→ 已超时（红）
+  assert.strictEqual(page.data.tapTip, "点中目标后继续点，不要停");
+  const tapGap = page.data.level.gapThresholdMs;
+  page._lastHitT = 0;
+  page._trialT = Math.round(tapGap * 0.8);
+  page.updateTapPace();
+  assert.strictEqual(page.data.tapTipState, "warn");
+  page._trialT = tapGap + 1;
+  page.updateTapPace();
+  assert.strictEqual(page.data.tapTipState, "late");
+  assert.ok(page.data.tapTip.indexOf("中断") >= 0, "超时提示应说明已中断");
+  page._trialT = 1;
+  page.updateTapPace();
+  assert.strictEqual(page.data.tapTipState, "idle");
+  assert.strictEqual(page.data.tapTip, "继续点，不要停");
+  page._lastHitT = null;
+  page._trialT = 0;
+
   const driver = makeDriver(env);
   let hits = 0;
   let misses = 0;

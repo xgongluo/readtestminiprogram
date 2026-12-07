@@ -7,7 +7,7 @@ const LEVELS = [
   {
     id: "T1",
     name: "入门",
-    summary: "水平往返 · 2 个干扰",
+    summary: "水平往返 · 随机折返 · 2 个干扰",
     trackType: "line",
     trackTypeText: "水平往返",
     closed: true,
@@ -50,7 +50,7 @@ const LEVELS = [
   {
     id: "T3",
     name: "进阶",
-    summary: "S 形往返 · 6 个干扰",
+    summary: "S 形往返 · 随机折返 · 6 个干扰",
     trackType: "s",
     trackTypeText: "S 形往返",
     closed: true,
@@ -75,7 +75,7 @@ const LEVELS = [
   {
     id: "T4",
     name: "挑战",
-    summary: "双环 + 定时换向 · 8 个干扰",
+    summary: "双环 + 随机换向 · 8 个干扰",
     trackType: "figure8",
     trackTypeText: "双环换向",
     closed: true,
@@ -120,6 +120,15 @@ const FOLLOW_OFFSET_RATIO = 0.15;
 const FOLLOW_OFFSET_MIN = 48; // px
 const FOLLOW_OFFSET_MAX = 72; // px
 
+// 换向随机化：reverseEveryMs 只是基准间隔，实际每次换向的间隔在
+// [MIN_RATIO, MAX_RATIO] 倍之间随机；到达换向时刻时还有一定概率“跳过换向”，
+// 继续向前 [EXTEND_MIN, EXTEND_MAX] 倍基准间隔后再折返，从而不断改变折返位置。
+const REVERSE_INTERVAL_MIN_RATIO = 0.55;
+const REVERSE_INTERVAL_MAX_RATIO = 1.75;
+const REVERSE_SKIP_CHANCE = 0.22;
+const REVERSE_EXTEND_MIN_RATIO = 0.15;
+const REVERSE_EXTEND_MAX_RATIO = 0.45;
+
 module.exports = {
   LEVELS,
   ANSWER_MODES,
@@ -132,4 +141,9 @@ module.exports = {
   FOLLOW_OFFSET_RATIO,
   FOLLOW_OFFSET_MIN,
   FOLLOW_OFFSET_MAX,
+  REVERSE_INTERVAL_MIN_RATIO,
+  REVERSE_INTERVAL_MAX_RATIO,
+  REVERSE_SKIP_CHANCE,
+  REVERSE_EXTEND_MIN_RATIO,
+  REVERSE_EXTEND_MAX_RATIO,
 };

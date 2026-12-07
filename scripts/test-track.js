@@ -9,7 +9,18 @@ const {
   followOffsetPx,
   cursorFromTouch,
 } = require("../miniprogram/utils/track-input");
-const { LEVELS } = require("../miniprogram/utils/track-config");
+const {
+  nextReverseDelay,
+  nextReverseExtendDelay,
+  shouldFlipDirection,
+} = require("../miniprogram/utils/track-motion");
+const {
+  LEVELS,
+  REVERSE_INTERVAL_MIN_RATIO,
+  REVERSE_INTERVAL_MAX_RATIO,
+  REVERSE_EXTEND_MIN_RATIO,
+  REVERSE_EXTEND_MAX_RATIO,
+} = require("../miniprogram/utils/track-config");
 
 let passed = 0;
 
@@ -253,6 +264,95 @@ caseRun("input: 各画布宽度下跟随触点在画布内可达", function () {
       );
     });
   });
+});
+
+caseRun("motion: 换向间隔随机且落在基准倍数区间", function () {
+  assert.strictEqual(
+    nextReverseDelay(4000, function () {
+      return 0;
+    }),
+    Math.round(4000 * REVERSE_INTERVAL_MIN_RATIO),
+    "最小值应为基准的下限倍数"
+  );
+  assert.strictEqual(
+    nextReverseDelay(4000, function () {
+      return 0.999999;
+    }),
+    Math.round(4000 * REVERSE_INTERVAL_MAX_RATIO),
+    "最大值应为基准的上限倍数"
+  );
+  assert.strictEqual(nextReverseDelay(0), 0, "无换向关卡应返回 0");
+  assert.strictEqual(nextReverseDelay(-1, Math.random), 0, "非法基准应返回 0");
+
+  const min = Math.round(5000 * REVERSE_INTERVAL_MIN_RATIO);
+  const max = Math.round(5000 * REVERSE_INTERVAL_MAX_RATIO);
+  for (let i = 0; i < 200; i++) {
+    const delay = nextReverseDelay(5000);
+    assert.ok(delay >= min && delay <= max, "换向间隔越界: " + delay);
+  }
+});
+
+caseRun("motion: 跳过换向时继续向前一小段", function () {
+  assert.strictEqual(
+    nextReverseExtendDelay(4000, function () {
+      return 0;
+    }),
+    Math.round(4000 * REVERSE_EXTEND_MIN_RATIO),
+    "延长下限"
+  );
+  assert.strictEqual(
+    nextReverseExtendDelay(4000, function () {
+      return 0.999999;
+    }),
+    Math.round(4000 * REVERSE_EXTEND_MAX_RATIO),
+    "延长上限"
+  );
+  assert.ok(
+    nextReverseExtendDelay(4000, function () {
+      return 0.999999;
+    }) <
+      nextReverseDelay(4000, function () {
+        return 0;
+      }),
+    "延长时长必须短于最短换向间隔"
+  );
+  assert.strictEqual(nextReverseExtendDelay(0), 0, "无换向关卡返回 0");
+});
+
+caseRun("motion: 到达换向时刻可随机跳过继续向前", function () {
+  assert.strictEqual(
+    shouldFlipDirection(function () {
+      return 0.1;
+    }, 0.22),
+    false,
+    "低随机值应跳过换向"
+  );
+  assert.strictEqual(
+    shouldFlipDirection(function () {
+      return 0.9;
+    }, 0.22),
+    true,
+    "高随机值应换向"
+  );
+  assert.strictEqual(
+    shouldFlipDirection(function () {
+      return 0.22;
+    }, 0.22),
+    true,
+    "边界值应换向"
+  );
+
+  let flips = 0;
+  for (let i = 0; i < 1000; i++) {
+    if (
+      shouldFlipDirection(function () {
+        return i / 1000;
+      }, 0.22)
+    ) {
+      flips += 1;
+    }
+  }
+  assert.ok(flips > 700 && flips < 830, "换向比例应约 78%，实际 " + flips);
 });
 
 console.log("\n" + passed + " checks passed");

@@ -15,10 +15,16 @@ const {
   TAP_TOLERANCE_RATIO,
   TAP_MOVE_LIMIT,
   TAP_TIME_LIMIT,
+  REVERSE_SKIP_CHANCE,
 } = require("../../utils/track-config");
 const { buildPath } = require("../../utils/path");
 const { createTracker } = require("../../utils/track-metrics");
 const { followOffsetPx, cursorFromTouch } = require("../../utils/track-input");
+const {
+  nextReverseDelay,
+  nextReverseExtendDelay,
+  shouldFlipDirection,
+} = require("../../utils/track-motion");
 
 const COUNTDOWN_STEP = 700;
 const COUNTDOWN_START = 3;
@@ -63,6 +69,8 @@ Page({
     countdownText: "",
     followState: "idle", // idle | on | off
     followText: "",
+    tapTip: "",
+    tapTipState: "idle", // idle | warn | late
   },
 
   onLoad(options) {
@@ -297,8 +305,14 @@ Page({
     this._captured = false;
     this._touchedInRun = false;
     this._touch = null;
+    this._lastHitT = null;
+    this._tapTipState = "";
+    this._tapTipText = "";
     this._reverseEvery = level.reverseEveryMs || 0;
-    this._nextReverse = this._reverseEvery;
+    // 首次换向也随机，避免每局都在同一时刻掉头
+    this._nextReverse = this._reverseEvery
+      ? nextReverseDelay(this._reverseEvery)
+      : 0;
 
     this._tracker = createTracker({
       answerMode: this.data.answerMode,
@@ -350,6 +364,11 @@ Page({
     this._captured = !!this._onTarget;
     // 正式试次里第一次按住之前，落位提示一直显示
     this._touchedInRun = !!this._contact;
+    // 点击模式的节奏提示从“先点中目标”开始
+    this._lastHitT = null;
+    this._tapTipState = "idle";
+    this._tapTipText =
+      this.data.answerMode === "tap" ? "点中目标后继续点，不要停" : "";
     wx.setKeepScreenOn({ keepScreenOn: true, fail() {} });
     this.setData({
       phase: "running",
@@ -364,6 +383,9 @@ Page({
             ? "跟住了"
             : "按住数字下方，用上方圆圈跟住目标"
           : "",
+      tapTip:
+        this.data.answerMode === "tap" ? "点中目标后继续点，不要停" : "",
+      tapTipState: "idle",
     });
   },
 
@@ -408,6 +430,7 @@ Page({
     this.updateMotion(dt);
     this._frameDigits = this.computeDigitPositions();
     this.sampleFrame();
+    if (this.data.answerMode === "tap") this.updateTapPace();
 
     const duration = this.data.level.durationMs;
     if (this._trialT >= duration) {
@@ -445,10 +468,20 @@ Page({
       this._dist = Math.max(0, Math.min(L, d));
     }
 
-    if (this._reverseEvery && this._trialT >= this._nextReverse) {
-      this._dir *= -1;
-      this._nextReverse += this._reverseEvery;
-      this.onReverse();
+    // 换向时刻到了：间隔本身随机；到达时还有一定概率跳过本次换向，
+    // 让数字继续向前一小段再折返，折返位置因此不断变化。
+    if (this._reverseEvery) {
+      let guard = 0;
+      while (this._trialT >= this._nextReverse && guard < 6) {
+        guard += 1;
+        if (shouldFlipDirection(Math.random, REVERSE_SKIP_CHANCE)) {
+          this._dir *= -1;
+          this.onReverse();
+          this._nextReverse += nextReverseDelay(this._reverseEvery);
+        } else {
+          this._nextReverse += nextReverseExtendDelay(this._reverseEvery);
+        }
+      }
     }
   },
 
@@ -529,6 +562,35 @@ Page({
     if (!target) return;
     const d = dist(this._pointer.x, this._pointer.y, target.x, target.y);
     this.updateFollowState(d <= this._hitTolerance, this._contact);
+  },
+
+  // 点击模式的节奏提示：按距上次命中目标的时间，在“继续点 / 快超时 / 已中断”间切换。
+  // 只做实时提示，不改变中断指标（中断仍由相邻命中间隔统计）。
+  updateTapPace() {
+    const gap = this.data.level.gapThresholdMs || 0;
+    if (!gap) return;
+
+    const last = this._lastHitT;
+    let state = "idle";
+    let text = "点中目标后继续点，不要停";
+
+    if (last != null) {
+      const elapsed = this._trialT - last;
+      if (elapsed >= gap) {
+        state = "late";
+        text = "已中断，继续点目标";
+      } else if (elapsed >= gap * 0.6) {
+        state = "warn";
+        text = "快超时了，继续点";
+      } else {
+        text = "继续点，不要停";
+      }
+    }
+
+    if (state === this._tapTipState && text === this._tapTipText) return;
+    this._tapTipState = state;
+    this._tapTipText = text;
+    this.setData({ tapTipState: state, tapTip: text });
   },
 
   // 跟随模式的即时反馈：状态条 + 光标圈颜色 + 进入目标时轻振动
@@ -693,6 +755,7 @@ Page({
 
     if (nearest && nearest.digit.isTarget) {
       this._tracker.tap(t, deviation, "hit");
+      this._lastHitT = t;
       this._effects.push({
         x: target.x,
         y: target.y,

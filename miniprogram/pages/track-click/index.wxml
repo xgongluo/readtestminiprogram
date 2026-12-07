@@ -3,18 +3,18 @@
   <block wx:if="{{phase === 'intro'}}">
     <view class="hero">
       <view class="hero-title">动态数字追踪点击</view>
-      <view class="hero-desc">数字沿轨道缓慢移动，其中一个目标数字。点击模式下快速点中目标；跟随模式下按住数字下方，用手指上方的圆圈跟住目标。尽量不脱靶、不中断。</view>
+      <view class="hero-desc">数字沿轨道缓慢移动，并会随机改变方向、在不同位置折返，其中一个目标数字。点击模式下快速点中目标；跟随模式下按住数字下方，用手指上方的圆圈跟住目标。尽量不脱靶、不中断。</view>
     </view>
 
     <view class="card">
       <view class="card-title">任务规则</view>
       <view class="rule">
         <text class="rule-no">1</text>
-        <text class="rule-text">轨道上有多个数字同时移动，只有 HUD 提示的那一个是目标，目标不会高亮。</text>
+        <text class="rule-text">轨道上有多个数字同时移动，只有 HUD 提示的那一个是目标，目标不会高亮。数字的折返时刻与位置是随机的，不要按固定节奏预判。</text>
       </view>
       <view class="rule">
         <text class="rule-no">2</text>
-        <text class="rule-text">点击模式下，快速点中目标即可；跟随模式下，手指按在数字下方约一指宽处，用手指出现在画面上方的圆圈跟住目标数字。未按住之前，数字下方会一直显示标着「点住这里」的虚线圈，照着按即可；圆圈套住数字变绿，离开变红，长时间松手会记为中断。倒计时期间可以先按住试一下。</text>
+        <text class="rule-text">点击模式下，快速连续点中目标；若两次点中之间停顿过久（提示条会由灰变黄、再变红），会记为一次中断，所以请持续点、不要停。跟随模式下，手指按在数字下方约一指宽处，用手指出现在画面上方的圆圈跟住目标数字。未按住之前，数字下方会一直显示标着「点住这里」的虚线圈，照着按即可；圆圈套住数字变绿，离开变红，长时间松手会记为中断。倒计时期间可以先按住试一下。</text>
       </view>
       <view class="rule">
         <text class="rule-no">3</text>
@@ -91,6 +91,10 @@
       <text class="follow-dot"></text>
       <text>{{followText || '按住画布，用上方光标跟住目标'}}</text>
     </view>
+    <view wx:elif="{{phase === 'running'}}" class="tap-bar tap-{{tapTipState}}">
+      <text class="tap-dot"></text>
+      <text>{{tapTip}}</text>
+    </view>
 
     <canvas
       type="2d"
@@ -103,7 +107,7 @@
       bindtouchcancel="onTouchCancel"
     ></canvas>
 
-    <view class="hint {{errorTip ? 'hint-error' : ''}}">{{errorTip ? errorTip : (answerMode === 'follow' ? '按住数字下方，用上方圆圈跟住目标数字' : '点击移动中的目标数字')}}</view>
+    <view class="hint {{errorTip ? 'hint-error' : ''}}">{{errorTip ? errorTip : (answerMode === 'follow' ? '按住数字下方，用上方圆圈跟住目标数字' : '持续点中目标，不要长时间停顿')}}</view>
     <view class="hint-sub">{{level.name}} · {{level.trackTypeText}} · {{answerModeName}}模式</view>
   </block>
 </view>

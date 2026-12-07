@@ -196,8 +196,9 @@
   color: #9aa1a9;
 }
 
-/* 跟随模式状态条 */
-.follow-bar {
+/* 跟随模式 / 点击模式 状态条 */
+.follow-bar,
+.tap-bar {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -228,7 +229,8 @@
   color: #c0392b;
 }
 
-.follow-dot {
+.follow-dot,
+.tap-dot {
   width: 12rpx;
   height: 12rpx;
   margin-right: 10rpx;
@@ -245,6 +247,30 @@
 }
 
 .follow-off .follow-dot {
+  background: #c0392b;
+}
+
+/* 点击模式节奏提示：正常 / 接近超时 / 已超时 */
+.tap-idle {
+  background: #f0f2f4;
+  color: #6b7280;
+}
+
+.tap-warn {
+  background: #fdf4e3;
+  color: #b7791f;
+}
+
+.tap-late {
+  background: #fdecea;
+  color: #c0392b;
+}
+
+.tap-warn .tap-dot {
+  background: #b7791f;
+}
+
+.tap-late .tap-dot {
   background: #c0392b;
 }
 
