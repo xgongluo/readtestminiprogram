@@ -3,7 +3,7 @@
   <block wx:if="{{phase === 'intro'}}">
     <view class="hero">
       <view class="hero-title">动态数字追踪点击</view>
-      <view class="hero-desc">数字沿轨道缓慢移动，其中一个目标数字。请持续点击（或按住跟随）目标数字，尽量不脱靶、不中断。</view>
+      <view class="hero-desc">数字沿轨道缓慢移动，其中一个目标数字。点击模式下快速点中目标；跟随模式下按住数字下方，用手指上方的圆圈跟住目标。尽量不脱靶、不中断。</view>
     </view>
 
     <view class="card">
@@ -14,7 +14,7 @@
       </view>
       <view class="rule">
         <text class="rule-no">2</text>
-        <text class="rule-text">点击模式下，快速点中目标即可；跟随模式下，手指按住目标数字，外圈变绿表示跟住了，变红表示偏离，长时间松手会记为中断。倒计时期间可以先按住试一下。</text>
+        <text class="rule-text">点击模式下，快速点中目标即可；跟随模式下，手指按在数字下方约一指宽处，用手指出现在画面上方的圆圈跟住目标数字。未按住之前，数字下方会一直显示标着「点住这里」的虚线圈，照着按即可；圆圈套住数字变绿，离开变红，长时间松手会记为中断。倒计时期间可以先按住试一下。</text>
       </view>
       <view class="rule">
         <text class="rule-no">3</text>
@@ -33,7 +33,7 @@
           bindtap="onSelectMode"
         >
           <view class="mode-name">{{item.name}}</view>
-          <view class="mode-desc">{{item.id === 'tap' ? '短按目标数字' : '按住目标，圈变绿为跟住'}}</view>
+          <view class="mode-desc">{{item.id === 'tap' ? '短按目标数字' : '按数字下方，圈套住数字'}}</view>
         </view>
       </view>
       <view wx:if="{{!showFollow}}" class="note-text">电脑端不支持按住跟随，已自动使用点击模式。</view>
@@ -89,7 +89,7 @@
 
     <view wx:if="{{answerMode === 'follow'}}" class="follow-bar follow-{{followState}}">
       <text class="follow-dot"></text>
-      <text>{{followText || '请按住目标数字'}}</text>
+      <text>{{followText || '按住画布，用上方光标跟住目标'}}</text>
     </view>
 
     <canvas
@@ -103,7 +103,7 @@
       bindtouchcancel="onTouchCancel"
     ></canvas>
 
-    <view class="hint {{errorTip ? 'hint-error' : ''}}">{{errorTip ? errorTip : (answerMode === 'follow' ? '按住目标数字，外圈变绿表示跟住了' : '点击移动中的目标数字')}}</view>
+    <view class="hint {{errorTip ? 'hint-error' : ''}}">{{errorTip ? errorTip : (answerMode === 'follow' ? '按住数字下方，用上方圆圈跟住目标数字' : '点击移动中的目标数字')}}</view>
     <view class="hint-sub">{{level.name}} · {{level.trackTypeText}} · {{answerModeName}}模式</view>
   </block>
 </view>

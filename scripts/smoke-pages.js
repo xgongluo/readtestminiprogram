@@ -219,22 +219,90 @@ async function runFollowTrial(env, config) {
   page.onLoad({});
   page.onStart();
   await sleep(40);
+  const offset = page._cursorOffsetY;
+  assert.ok(offset >= 48, "跟随光标偏移应 >= 48，实际 " + offset);
+
+  // 倒计时阶段应画出“手指落位”虚线圈（半径 17），位置在目标正下方 offset 处
+  const arcs = [];
+  env.ctx.arc = function (x, y, r) {
+    arcs.push({ x: x, y: y, r: r });
+  };
+  makeDriver(env).step(16.7);
+  const landing = arcs.filter(function (a) {
+    return Math.abs(a.r - 17) < 0.01;
+  });
+  assert.ok(landing.length > 0, "倒计时应绘制手指落位虚线圈");
+
   const practiceTarget = findTarget(page);
+  assert.ok(
+    Math.abs(landing[0].x - practiceTarget.x) < 6 &&
+      Math.abs(landing[0].y - (practiceTarget.y + offset)) < 6,
+    "落位圈应在目标正下方 offset 处"
+  );
+  // 直接按在数字上：光标在数字上方，判为“引导中”而不是报错
   page.onTouchStart({
     touches: [{ x: practiceTarget.x, y: practiceTarget.y }],
   });
-  assert.strictEqual(page.data.followState, "on");
+  assert.strictEqual(page.data.followState, "seek");
+  assert.ok(
+    page.data.followText.indexOf("数字下方") >= 0,
+    "引导文案应提示按在数字下方，实际：" + page.data.followText
+  );
+  // 按在数字下方 offset 处：光标正好落在数字上
   page.onTouchMove({
-    touches: [{ x: practiceTarget.x + 120, y: practiceTarget.y }],
+    touches: [{ x: practiceTarget.x, y: practiceTarget.y + offset }],
+  });
+  assert.strictEqual(page.data.followState, "on");
+  assert.ok(Math.abs(page._pointer.x - practiceTarget.x) < 1e-6, "光标 x");
+  assert.ok(Math.abs(page._pointer.y - practiceTarget.y) < 1e-6, "光标 y");
+  page.onTouchMove({
+    touches: [{ x: practiceTarget.x, y: practiceTarget.y + offset + 120 }],
   });
   assert.strictEqual(page.data.followState, "off");
   page.onTouchEnd({
-    changedTouches: [{ x: practiceTarget.x + 120, y: practiceTarget.y }],
+    changedTouches: [
+      { x: practiceTarget.x, y: practiceTarget.y + offset + 120 },
+    ],
   });
   assert.strictEqual(page.data.followState, "idle");
 
   page.clearCountdown();
   page.beginRun();
+
+  // 正式试次开始、还未按住：落位圈与「点住这里」标签应继续显示
+  const texts = [];
+  env.ctx.fillText = function (text) {
+    texts.push(text);
+  };
+  arcs.length = 0;
+  page.draw();
+  assert.ok(
+    arcs.filter(function (a) {
+      return Math.abs(a.r - 17) < 0.01;
+    }).length > 0,
+    "正式试次未按住时应继续显示落位圈"
+  );
+  assert.ok(texts.indexOf("点住这里") >= 0, "落位圈应带「点住这里」标签");
+
+  // 按住过一次之后（即使已抬手）不再显示落位提示
+  const firstRunTarget = findTarget(page);
+  page.onTouchStart({
+    touches: [{ x: firstRunTarget.x, y: firstRunTarget.y + offset }],
+  });
+  page.onTouchEnd({
+    changedTouches: [{ x: firstRunTarget.x, y: firstRunTarget.y + offset }],
+  });
+  arcs.length = 0;
+  texts.length = 0;
+  page.draw();
+  assert.strictEqual(
+    arcs.filter(function (a) {
+      return Math.abs(a.r - 17) < 0.01;
+    }).length,
+    0,
+    "按住过之后不应再显示落位圈"
+  );
+  assert.strictEqual(texts.indexOf("点住这里"), -1, "按住过之后不应再显示标签");
 
   const driver = makeDriver(env);
   let started = false;
@@ -244,10 +312,14 @@ async function runFollowTrial(env, config) {
     const target = findTarget(page);
     if (!target) break;
     if (!started) {
-      page.onTouchStart({ touches: [{ x: target.x, y: target.y }] });
+      page.onTouchStart({
+        touches: [{ x: target.x, y: target.y + offset }],
+      });
       started = true;
     } else {
-      page.onTouchMove({ touches: [{ x: target.x, y: target.y }] });
+      page.onTouchMove({
+        touches: [{ x: target.x, y: target.y + offset }],
+      });
     }
     if (!driver.step(16.7)) break;
   }
@@ -255,6 +327,7 @@ async function runFollowTrial(env, config) {
   await sleep(20);
   const report = app.globalData.lastResult;
   assert.strictEqual(report.answerMode, "follow");
+  assert.strictEqual(report.followOffsetPx, offset);
   assert.strictEqual(page.data.followState, "on");
   assert.strictEqual(page.data.followText, "跟住了");
   assert.ok(report.coverage > 0.8, "coverage should be high, got " + report.coverage);
@@ -293,6 +366,10 @@ async function runResultPage(env, report) {
   assert.strictEqual(page.data.ratings.length, 4);
   assert.ok(["good", "fair", "risk"].indexOf(page.data.overall) >= 0);
   assert.ok(page.data.trackRows.length >= 7);
+  const cursorRow = page.data.trackRows.filter(function (row) {
+    return row.label === "跟随光标";
+  })[0];
+  assert.ok(cursorRow && cursorRow.value.indexOf("px") > 0, "结果页应展示跟随光标偏移");
   assert.strictEqual(page.data.accuracyPct.indexOf("%") > 0, true);
 
   page.onRetry();

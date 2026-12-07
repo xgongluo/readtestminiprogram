@@ -114,6 +114,12 @@ const TAP_TOLERANCE_RATIO = 0.016;
 const TAP_MOVE_LIMIT = 12; // px，超过视为拖动而非点击
 const TAP_TIME_LIMIT = 400; // ms
 
+// 跟随模式：手指按住后，判定光标固定在手指正上方，避免手指遮住目标数字。
+// 偏移量按画布宽度取比例并夹在 [MIN, MAX] 之间；设为 0 即恢复“手指直接按住目标”。
+const FOLLOW_OFFSET_RATIO = 0.15;
+const FOLLOW_OFFSET_MIN = 48; // px
+const FOLLOW_OFFSET_MAX = 72; // px
+
 module.exports = {
   LEVELS,
   ANSWER_MODES,
@@ -123,4 +129,7 @@ module.exports = {
   TAP_TOLERANCE_RATIO,
   TAP_MOVE_LIMIT,
   TAP_TIME_LIMIT,
+  FOLLOW_OFFSET_RATIO,
+  FOLLOW_OFFSET_MIN,
+  FOLLOW_OFFSET_MAX,
 };

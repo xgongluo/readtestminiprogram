@@ -381,6 +381,12 @@ Page({
         label: "追踪滞后",
         value: report.lagMs != null ? Math.round(report.lagMs) + " ms" : "—",
       });
+      rows.push({
+        label: "跟随光标",
+        value: report.followOffsetPx
+          ? "手指上方 " + report.followOffsetPx + " px"
+          : "—",
+      });
     }
 
     rows.push({

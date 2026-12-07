@@ -1,5 +1,6 @@
 // pages/track-click/index.js
 // 动态数字追踪点击：数字沿轨道移动，受试者持续点击/按住跟随目标数字。
+// 跟随模式用手指上方的“笔尖光标”判定，避免手指遮住目标数字。
 // 记录脱靶次数、点击偏差、反应延迟、追踪中断，结果暂存于 globalData。
 //
 // 说明：本模块只采集触控与时间数据，不打开摄像头、不测量眼球运动。
@@ -17,6 +18,7 @@ const {
 } = require("../../utils/track-config");
 const { buildPath } = require("../../utils/path");
 const { createTracker } = require("../../utils/track-metrics");
+const { followOffsetPx, cursorFromTouch } = require("../../utils/track-input");
 
 const COUNTDOWN_STEP = 700;
 const COUNTDOWN_START = 3;
@@ -82,6 +84,8 @@ Page({
     this._followState = "idle";
     this._onTarget = false;
     this._lastVibrate = 0;
+    this._cursorOffsetY = 0;
+    this._finger = null;
 
     const info = wx.getDeviceInfo ? wx.getDeviceInfo() : wx.getSystemInfoSync();
     const platform = String((info && info.platform) || "").toLowerCase();
@@ -167,6 +171,11 @@ Page({
       errorTip: "",
       countdownText: String(COUNTDOWN_START),
       timeLeft: Math.ceil(this.data.level.durationMs / 1000),
+      followState: "idle",
+      followText:
+        this.data.answerMode === "follow"
+          ? "按住数字下方的绿色虚线圈"
+          : "",
     });
 
     const self = this;
@@ -277,10 +286,16 @@ Page({
     this._frameCount = 0;
     this._startedAtWall = 0;
     this._pointer = { x: w / 2, y: h / 2 };
+    // 跟随模式用手指上方的光标判定，避免手指遮住目标数字
+    this._cursorOffsetY =
+      this.data.answerMode === "follow" ? followOffsetPx(w) : 0;
+    this._finger = null;
     this._contact = false;
     this._everContact = false;
     this._followState = "idle";
     this._onTarget = false;
+    this._captured = false;
+    this._touchedInRun = false;
     this._touch = null;
     this._reverseEvery = level.reverseEveryMs || 0;
     this._nextReverse = this._reverseEvery;
@@ -331,6 +346,10 @@ Page({
     this._lastSecLeft = Math.ceil(this.data.level.durationMs / 1000);
     // 倒计时期间若已按住目标，直接延续为有效跟随
     this._everContact = !!this._contact;
+    // 练习阶段可能已经“套住”过，正式试次重新从引导状态开始
+    this._captured = !!this._onTarget;
+    // 正式试次里第一次按住之前，落位提示一直显示
+    this._touchedInRun = !!this._contact;
     wx.setKeepScreenOn({ keepScreenOn: true, fail() {} });
     this.setData({
       phase: "running",
@@ -338,9 +357,13 @@ Page({
       missCount: 0,
       timeLeft: this._lastSecLeft,
       errorTip: "",
-      followState: "idle",
+      followState: this._captured ? "on" : "idle",
       followText:
-        this.data.answerMode === "follow" ? "请按住目标数字" : "",
+        this.data.answerMode === "follow"
+          ? this._captured
+            ? "跟住了"
+            : "按住数字下方，用上方圆圈跟住目标"
+          : "",
     });
   },
 
@@ -508,15 +531,23 @@ Page({
     this.updateFollowState(d <= this._hitTolerance, this._contact);
   },
 
-  // 跟随模式的即时反馈：状态条 + 手指外圈颜色 + 进入目标时轻振动
+  // 跟随模式的即时反馈：状态条 + 光标圈颜色 + 进入目标时轻振动
+  // 状态：idle 未按住 / seek 按住了但还没套住（引导，不报错）/ on 跟住 / off 已捕获后偏离
   updateFollowState(onTarget, contact) {
     this._onTarget = !!onTarget;
-    const state = !contact ? "idle" : onTarget ? "on" : "off";
+    let state;
+    if (!contact) state = "idle";
+    else if (onTarget) state = "on";
+    else if (!this._captured) state = "seek";
+    else state = "off";
+    if (state === "on") this._captured = true;
+
     if (state === this._followState) return;
     this._followState = state;
 
-    let text = "请按住目标数字";
-    if (state === "on") text = "跟住了";
+    let text = "按住数字下方，用上方圆圈跟住目标";
+    if (state === "seek") text = "手指移到数字下方，让圆圈套住数字";
+    else if (state === "on") text = "跟住了";
     else if (state === "off") text = "偏离目标了";
 
     this.setData({ followState: state, followText: text });
@@ -534,6 +565,16 @@ Page({
         }
       }
     }
+  },
+
+  // 触点 → 判定光标：跟随模式向上偏移，避免手指遮住目标数字；
+  // 同时记录手指位置，供绘制「笔尖」连接线与触点圆点。
+  placePointer(p) {
+    this._finger = { x: p.x, y: p.y };
+    this._pointer = cursorFromTouch(p, this._cursorOffsetY, {
+      width: this._cssW,
+      height: this._cssH,
+    });
   },
 
   touchPoint(e, useChanged) {
@@ -562,7 +603,7 @@ Page({
     if (this.data.phase === "ready" && this.data.answerMode === "follow") {
       const p = this.touchPoint(e, false);
       if (!p) return;
-      this._pointer = { x: p.x, y: p.y };
+      this.placePointer(p);
       this._contact = true;
       this.practiceFollow();
       return;
@@ -578,16 +619,17 @@ Page({
       startT: this._trialT,
       moved: 0,
     };
-    this._pointer = { x: p.x, y: p.y };
+    this.placePointer(p);
     this._contact = true;
     this._everContact = true;
+    this._touchedInRun = true;
   },
 
   onTouchMove(e) {
     if (this.data.phase === "ready" && this.data.answerMode === "follow") {
       const p = this.touchPoint(e, false);
       if (!p) return;
-      this._pointer = { x: p.x, y: p.y };
+      this.placePointer(p);
       this.practiceFollow();
       return;
     }
@@ -596,12 +638,13 @@ Page({
     if (!p) return;
     const moved = dist(p.x, p.y, this._touch.startX, this._touch.startY);
     if (moved > this._touch.moved) this._touch.moved = moved;
-    this._pointer = { x: p.x, y: p.y };
+    this.placePointer(p);
   },
 
   onTouchEnd(e) {
     if (this.data.phase === "ready") {
       this._contact = false;
+      this._finger = null;
       if (this.data.answerMode === "follow") {
         this.updateFollowState(false, false);
       }
@@ -610,6 +653,7 @@ Page({
     if (!this._running) return;
     const touch = this._touch;
     this._contact = false;
+    this._finger = null;
     this._touch = null;
     if (!touch) return;
     if (this.data.answerMode !== "tap") return;
@@ -627,6 +671,7 @@ Page({
 
   onTouchCancel() {
     this._contact = false;
+    this._finger = null;
     this._touch = null;
   },
 
@@ -711,6 +756,7 @@ Page({
       trackTypeText: level.trackTypeText,
       answerMode: this.data.answerMode,
       answerModeText: this.data.answerModeName,
+      followOffsetPx: this.data.answerMode === "follow" ? this._cursorOffsetY : 0,
       targetDigit: this._targetDigit,
       distractorCount: level.distractors,
       durationMs: durationMs,
@@ -814,6 +860,7 @@ Page({
     if (!this._running && this.data.phase !== "done" && this._started !== true) {
       this.drawCountdown(ctx, w, h);
     }
+    this.drawFollowLanding(ctx);
     if (this.data.phase === "done") this.drawDone(ctx, w, h);
     this.drawFollowFeedback(ctx);
     if (this.data.debug) this.drawDebug(ctx);
@@ -834,23 +881,162 @@ Page({
     ctx.restore();
   },
 
-  // 跟随模式：手指外圈随“是否在目标上”变色，手指遮挡数字时也能看到判定结果
+  // 手指落位提示：目标正下方的虚线圈 + “点住这里”标签。
+  // 在用户第一次按住之前一直显示（倒计时与正式试次都显示），按过一次后隐藏，
+  // 既讲清偏移关系，又不至于在后续追踪中一直暴露目标位置。
+  drawFollowLanding(ctx) {
+    if (this.data.answerMode !== "follow") return;
+    if (this._contact || this._touchedInRun) return;
+    if (this.data.phase !== "ready" && this.data.phase !== "running") return;
+    const target = this.findTarget();
+    if (!target || !this._cursorOffsetY) return;
+
+    const x = target.x;
+    const y = Math.min(this._cssH - 20, target.y + this._cursorOffsetY);
+    const r = 17;
+
+    ctx.save();
+
+    ctx.setLineDash([5, 4]);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = "rgba(46,125,107,0.55)";
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // 手指位置示意
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.arc(x, y, 3, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(46,125,107,0.45)";
+    ctx.fill();
+
+    // 与目标的对应关系：这一按，光标就会落在数字上
+    ctx.setLineDash([3, 4]);
+    ctx.strokeStyle = "rgba(46,125,107,0.3)";
+    ctx.beginPath();
+    ctx.moveTo(x, y - r);
+    ctx.lineTo(target.x, target.y + this._radius);
+    ctx.stroke();
+
+    this.drawLandingLabel(ctx, x, y, r);
+
+    ctx.restore();
+  },
+
+  // “点住这里”标签：优先放在落位圈下方，放不下就放右侧 / 左侧 / 上方，
+  // 并夹取在画布内，避免贴边被裁掉。
+  drawLandingLabel(ctx, x, y, r) {
+    const label = "点住这里";
+    const font = '600 11px "PingFang SC", "Helvetica Neue", sans-serif';
+    ctx.font = font;
+    let textW = 50;
+    try {
+      const metrics = ctx.measureText ? ctx.measureText(label) : null;
+      if (metrics && typeof metrics.width === "number" && metrics.width > 0) {
+        textW = metrics.width;
+      }
+    } catch (err) {
+      // 取不到文字宽度时按默认宽度画
+    }
+
+    const pillW = textW + 14;
+    const pillH = 20;
+    const gap = 7;
+    const w = this._cssW;
+    const h = this._cssH;
+
+    let px;
+    let py;
+    if (y + r + gap + pillH + 4 <= h) {
+      // 下方
+      px = x - pillW / 2;
+      py = y + r + gap;
+    } else if (x + r + gap + pillW + 4 <= w) {
+      // 右侧
+      px = x + r + gap;
+      py = y - pillH / 2;
+    } else if (x - r - gap - pillW - 4 >= 0) {
+      // 左侧
+      px = x - r - gap - pillW;
+      py = y - pillH / 2;
+    } else {
+      // 上方
+      px = x - pillW / 2;
+      py = y - r - gap - pillH;
+    }
+
+    px = Math.max(4, Math.min(w - 4 - pillW, px));
+    py = Math.max(4, Math.min(h - 4 - pillH, py));
+
+    this.roundRect(ctx, px, py, pillW, pillH, 10);
+    ctx.fillStyle = "rgba(255,255,255,0.94)";
+    ctx.fill();
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = "rgba(46,125,107,0.45)";
+    ctx.stroke();
+
+    ctx.fillStyle = "#2e7d6b";
+    ctx.font = font;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(label, px + pillW / 2, py + pillH / 2 + 0.5);
+  },
+
+  // 跟随模式：手指上方的光标随“是否在目标上”变色；手指触点与光标用细线相连，
+  // 目标数字始终位于手指上方，不会被手指遮住。
   drawFollowFeedback(ctx) {
     if (this.data.answerMode !== "follow") return;
     if (this.data.phase === "done" || !this._contact) return;
 
-    const p = this._pointer;
-    const on = this._onTarget;
+    const cursor = this._pointer;
+    const finger = this._finger;
+    const state = this._followState;
+    const on = state === "on";
+    const seek = state === "seek";
+    const color = on ? "#2e7d6b" : seek ? "#b7791f" : "#c0392b";
+    const ringFill = on
+      ? "rgba(46,125,107,0.10)"
+      : seek
+      ? "rgba(183,121,31,0.08)"
+      : "rgba(192,57,43,0.07)";
+    const stemStroke = on
+      ? "rgba(46,125,107,0.38)"
+      : seek
+      ? "rgba(183,121,31,0.35)"
+      : "rgba(192,57,43,0.38)";
+    const dotFill = on
+      ? "rgba(46,125,107,0.22)"
+      : seek
+      ? "rgba(183,121,31,0.20)"
+      : "rgba(192,57,43,0.18)";
     const r = Math.max(this._radius * 1.9, 38);
 
     ctx.save();
+
+    if (finger && (finger.x !== cursor.x || finger.y !== cursor.y)) {
+      // 笔尖隐喻：触点在下，光标在上
+      ctx.beginPath();
+      ctx.moveTo(finger.x, finger.y);
+      ctx.lineTo(cursor.x, cursor.y);
+      ctx.strokeStyle = stemStroke;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(finger.x, finger.y, 7, 0, Math.PI * 2);
+      ctx.fillStyle = dotFill;
+      ctx.fill();
+    }
+
     ctx.beginPath();
-    ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
-    ctx.fillStyle = on ? "rgba(46,125,107,0.10)" : "rgba(192,57,43,0.07)";
+    ctx.arc(cursor.x, cursor.y, r, 0, Math.PI * 2);
+    ctx.fillStyle = ringFill;
     ctx.fill();
     ctx.lineWidth = 3;
-    ctx.strokeStyle = on ? "#2e7d6b" : "#c0392b";
+    ctx.strokeStyle = color;
     ctx.stroke();
+
     ctx.restore();
   },
 

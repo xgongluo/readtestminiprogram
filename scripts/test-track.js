@@ -5,6 +5,11 @@
 const assert = require("assert");
 const { buildPath } = require("../miniprogram/utils/path");
 const { createTracker } = require("../miniprogram/utils/track-metrics");
+const {
+  followOffsetPx,
+  cursorFromTouch,
+} = require("../miniprogram/utils/track-input");
+const { LEVELS } = require("../miniprogram/utils/track-config");
 
 let passed = 0;
 
@@ -186,6 +191,68 @@ caseRun("metrics: 无操作时不产生 NaN", function () {
   assert.strictEqual(r.firstCaptureMs, null);
   assert.strictEqual(r.meanDeviationPx, null);
   assert.strictEqual(r.interruptionCount, 0);
+});
+
+caseRun("input: 跟随光标偏移按画布宽度缩放并夹取", function () {
+  assert.strictEqual(followOffsetPx(351), 53);
+  assert.strictEqual(followOffsetPx(200), 48, "低于下限取 48");
+  assert.strictEqual(followOffsetPx(1000), 72, "高于上限取 72");
+  assert.strictEqual(followOffsetPx(0), followOffsetPx(375), "非法宽度回退");
+  assert.strictEqual(followOffsetPx("x"), followOffsetPx(375), "非法宽度回退");
+  assert.strictEqual(followOffsetPx(NaN), followOffsetPx(375), "NaN 回退");
+});
+
+caseRun("input: 触点向上偏移为光标并夹取在画布内", function () {
+  const size = { width: 351, height: 410 };
+  assert.deepStrictEqual(cursorFromTouch({ x: 100, y: 200 }, 49, size), {
+    x: 100,
+    y: 151,
+  });
+  assert.deepStrictEqual(cursorFromTouch({ x: 100, y: 20 }, 49, size), {
+    x: 100,
+    y: 0,
+  }, "上沿夹取");
+  assert.deepStrictEqual(cursorFromTouch({ x: -5, y: 900 }, 49, size), {
+    x: 0,
+    y: 410,
+  }, "四周夹取");
+  assert.deepStrictEqual(cursorFromTouch({ x: 10, y: 10 }, 0, size), {
+    x: 10,
+    y: 10,
+  }, "点击模式不偏移");
+  assert.deepStrictEqual(cursorFromTouch({ x: 10, y: 10 }, 49, {}), {
+    x: 10,
+    y: -39,
+  }, "未知画布尺寸时不夹取");
+});
+
+caseRun("input: 各画布宽度下跟随触点在画布内可达", function () {
+  // 画布高宽比与 pages/track-click/index.wxss 一致（820rpx / 702rpx）
+  const RATIO = 820 / 702;
+  [300, 351, 414, 718].forEach(function (width) {
+    const height = width * RATIO;
+    const offset = followOffsetPx(width);
+    LEVELS.forEach(function (level) {
+      const ys = level.points.map(function (p) {
+        return p[1];
+      });
+      const minY = Math.min.apply(null, ys) * height;
+      const maxY = Math.max.apply(null, ys) * height;
+      assert.ok(
+        minY + offset >= 0 && maxY + offset <= height,
+        "level " +
+          level.id +
+          " width " +
+          width +
+          " 触点范围 [" +
+          (minY + offset).toFixed(1) +
+          ", " +
+          (maxY + offset).toFixed(1) +
+          "] 超出画布高 " +
+          height.toFixed(1)
+      );
+    });
+  });
 });
 
 console.log("\n" + passed + " checks passed");

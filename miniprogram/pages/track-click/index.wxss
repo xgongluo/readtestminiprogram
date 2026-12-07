@@ -217,6 +217,12 @@
   color: #2e7d6b;
 }
 
+/* 已按住但还没套住数字：引导状态，不用红色报错 */
+.follow-seek {
+  background: #fdf4e3;
+  color: #b7791f;
+}
+
 .follow-off {
   background: #fdecea;
   color: #c0392b;
@@ -232,6 +238,10 @@
 
 .follow-on .follow-dot {
   background: #2e7d6b;
+}
+
+.follow-seek .follow-dot {
+  background: #b7791f;
 }
 
 .follow-off .follow-dot {
