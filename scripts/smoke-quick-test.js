@@ -10,6 +10,7 @@ const {
   findDifficulty,
 } = require("../miniprogram/utils/quick-test-config");
 const { LEVELS: TRACK_LEVELS } = require("../miniprogram/utils/track-config");
+const appJson = require("../miniprogram/app.json");
 
 const ROOT = path.join(__dirname, "..");
 
@@ -185,6 +186,11 @@ function stepTrack(env, times) {
 }
 
 async function main() {
+  assert.strictEqual(appJson.entryPagePath, "pages/index/index");
+  assert.strictEqual(appJson.pages[0], "pages/index/index");
+  assert.ok(appJson.pages.indexOf("pages/premium/index") >= 0);
+  assert.ok(appJson.pages.indexOf("pages/home/index") < 0);
+
   const env = createEnv();
   const config = loadPageConfig(
     path.join("miniprogram", "pages", "quick-test", "index.js")
@@ -341,19 +347,19 @@ async function main() {
   resultPage.onProMode();
   assert.strictEqual(
     env.navigations[env.navigations.length - 1].url,
-    "/pages/index/index"
+    "/pages/premium/index"
   );
 
   resultPage.onHome();
   assert.strictEqual(
     env.relaunches[env.relaunches.length - 1].url,
-    "/pages/home/index"
+    "/pages/index/index"
   );
   console.log("ok   quick result page");
 
   // 普通模式首页 / 专业模式页
   const homeConfig = loadPageConfig(
-    path.join("miniprogram", "pages", "home", "index.js")
+    path.join("miniprogram", "pages", "index", "index.js")
   );
   const homePage = createPage(homeConfig);
   assert.strictEqual(homePage.data.levels.length, 4);
@@ -368,19 +374,36 @@ async function main() {
   homePage.onProMode();
   assert.strictEqual(
     env.navigations[env.navigations.length - 1].url,
-    "/pages/index/index"
+    "/pages/premium/index"
   );
   console.log("ok   normal mode home");
 
   const proConfig = loadPageConfig(
-    path.join("miniprogram", "pages", "index", "index.js")
+    path.join("miniprogram", "pages", "premium", "index.js")
   );
   const proPage = createPage(proConfig);
   assert.strictEqual(proPage.data.modules.length, 7);
+
+  // 直接打开专业模式页（没有从首页显式进入）会被送回首页
+  app.globalData.proMode = false;
+  const directPro = createPage(proConfig);
+  directPro.onLoad();
+  assert.strictEqual(
+    env.relaunches[env.relaunches.length - 1].url,
+    "/pages/index/index"
+  );
+
+  // 从首页进入专业模式后允许停留在模块列表
+  app.globalData.proMode = true;
+  const allowedPro = createPage(proConfig);
+  allowedPro.onLoad();
+  allowedPro.onUnload();
+  assert.strictEqual(app.globalData.proMode, false);
+
   proPage.onNormalMode();
   assert.strictEqual(
     env.relaunches[env.relaunches.length - 1].url,
-    "/pages/home/index"
+    "/pages/index/index"
   );
   console.log("ok   professional mode hub");
 

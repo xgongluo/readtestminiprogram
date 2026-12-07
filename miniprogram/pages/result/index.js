@@ -148,7 +148,7 @@ Page({
     const app = getApp();
     const report = app.globalData && app.globalData.lastResult;
     if (!report) {
-      wx.redirectTo({ url: "/pages/home/index" });
+      wx.redirectTo({ url: "/pages/index/index" });
       return;
     }
 
@@ -1016,6 +1016,6 @@ Page({
   },
 
   onHome() {
-    wx.reLaunch({ url: "/pages/home/index" });
+    wx.reLaunch({ url: "/pages/index/index" });
   },
 });

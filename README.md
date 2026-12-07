@@ -21,10 +21,10 @@
 miniprogram/            小程序前端
   app.js                云开发初始化、全局数据
   app.json              页面注册、全局窗口样式
-  pages/home/           普通模式首页（选择难度 + 连续测试入口）
+  pages/index/           普通模式首页（选择难度 + 连续测试入口）
   pages/quick-test/     连续测试页（模块内可配置多题，总题量自动计算）
   pages/quick-result/   连续测试结果（逐题摘要 + 综合评级）
-  pages/index/          专业模式首页（逐模块入口）
+  pages/premium/        专业模式首页（逐模块入口）
   pages/digit-read/     舒尔特方格（按 1、2、3… 顺序点击）评估模块
   pages/digit-read-enhanced/ 数字顺序阅读（0–9 随机数字不规则排布，按数值大小点读）评估模块
   pages/track-click/    动态数字追踪点击（数字沿轨道移动并随机折返，点击/跟随目标；跟随模式用手指上方的笔尖光标判定）评估模块

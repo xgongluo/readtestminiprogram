@@ -384,7 +384,7 @@ Page({
   },
 
   onBackHome() {
-    wx.reLaunch({ url: "/pages/home/index" });
+    wx.reLaunch({ url: "/pages/index/index" });
   },
 
   // ---------------- 流程 ----------------

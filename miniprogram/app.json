@@ -1,9 +1,9 @@
 {
   "pages": [
-    "pages/home/index",
+    "pages/index/index",
     "pages/quick-test/index",
     "pages/quick-result/index",
-    "pages/index/index",
+    "pages/premium/index",
     "pages/digit-read/index",
     "pages/digit-read-enhanced/index",
     "pages/track-click/index",
@@ -12,13 +12,14 @@
     "pages/glyph-mirror/index",
     "pages/result/index"
   ],
-  "entryPagePath": "pages/home/index",
+  "entryPagePath": "pages/index/index",
   "window": {
     "backgroundColor": "#F5F6F8",
     "backgroundTextStyle": "dark",
     "navigationBarBackgroundColor": "#FFFFFF",
     "navigationBarTitleText": "阅读基础视觉评估",
-    "navigationBarTextStyle": "black"
+    "navigationBarTextStyle": "black",
+    "restartStrategy": "homePage"
   },
   "sitemapLocation": "sitemap.json",
   "style": "v2",

@@ -1,96 +1,49 @@
 // pages/index/index.js
-const ROUTES = {
-  "digit-read": "/pages/digit-read/index",
-  "digit-read-enhanced": "/pages/digit-read-enhanced/index",
-  "track-click": "/pages/track-click/index",
-  "digit-mirror": "/pages/digit-mirror/index",
-  "figure-mirror": "/pages/figure-mirror/index",
-  "glyph-mirror": "/pages/glyph-mirror/index",
-};
+// 普通模式首页：只选择一次难度，随后进入连续测试（每个模块 1 题）。
+// 题量与模块列表都从 quick-test-config 计算，新增模块后无需改页面。
+// 逐模块评估的入口收在「专业模式」中（pages/premium/index）。
 
-function routeFor(id) {
-  return ROUTES[id] || "";
+const {
+  DIFFICULTIES,
+  MODULES,
+  QUESTION_COUNT,
+  DEFAULT_DIFFICULTY_ID,
+} = require("../../utils/quick-test-config");
+
+function defaultIndex() {
+  for (let i = 0; i < DIFFICULTIES.length; i++) {
+    if (DIFFICULTIES[i].id === DEFAULT_DIFFICULTY_ID) return i;
+  }
+  return 0;
 }
 
 Page({
   data: {
-    modules: [
-      {
-        id: "digit-read",
-        name: "舒尔特方格",
-        enabled: true,
-      },
-      {
-        id: "digit-read-enhanced",
-        name: "数字顺序阅读",
-        enabled: true,
-      },
-      {
-        id: "track-click",
-        name: "动态数字追踪点击",
-        enabled: true,
-      },
-      {
-        id: "digit-mirror",
-        name: "倒序与镜像数字阅读",
-        enabled: true,
-      },
-      {
-        id: "figure-mirror",
-        name: "镜像图形判断",
-        enabled: true,
-      },
-      {
-        id: "glyph-mirror",
-        name: "镜像数字/字母匹配",
-        enabled: true,
-      },
-      {
-        id: "placeholder",
-        name: "更多评估模块",
-        enabled: false,
-      },
-    ],
-    version: "v0.8.0",
+    levels: DIFFICULTIES,
+    levelIndex: defaultIndex(),
+    modules: MODULES,
+    moduleCount: MODULES.length,
+    questionCount: QUESTION_COUNT,
+    version: "v0.8.1",
   },
 
-  onNormalMode() {
-    wx.reLaunch({ url: "/pages/home/index" });
-  },
-
-  onModuleTap(e) {
-    const id = e.currentTarget.dataset.id;
-    const url = routeFor(id);
-    if (url) {
-      wx.navigateTo({ url: url });
-      return;
-    }
-    wx.showToast({ title: "模块开发中", icon: "none" });
+  onSelectLevel(e) {
+    const index = Number(e.currentTarget.dataset.index);
+    if (!DIFFICULTIES[index]) return;
+    this.setData({ levelIndex: index });
   },
 
   onStart() {
-    const enabled = this.data.modules.filter(function (item) {
-      return item.enabled;
+    const level = DIFFICULTIES[this.data.levelIndex];
+    if (!level) return;
+    wx.navigateTo({
+      url: "/pages/quick-test/index?level=" + level.id,
     });
-    if (!enabled.length) {
-      wx.showToast({ title: "暂无可用模块", icon: "none" });
-      return;
-    }
-    if (enabled.length === 1) {
-      wx.navigateTo({ url: routeFor(enabled[0].id) });
-      return;
-    }
-    wx.showActionSheet({
-      itemList: enabled.map(function (item) {
-        return item.name;
-      }),
-      success: function (res) {
-        const mod = enabled[res.tapIndex];
-        if (!mod) return;
-        const url = routeFor(mod.id);
-        if (url) wx.navigateTo({ url: url });
-      },
-      fail: function () {},
-    });
+  },
+
+  onProMode() {
+    const app = getApp();
+    if (app.globalData) app.globalData.proMode = true;
+    wx.navigateTo({ url: "/pages/premium/index" });
   },
 });

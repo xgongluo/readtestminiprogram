@@ -8,6 +8,8 @@ App({
       env: "cloud1-d3g55igg66d435fc1",
       // 最近一次评估结果（暂不落库，仅在内存中传递）
       lastResult: null,
+      // 是否从普通模式首页主动进入专业模式；直接打开 premium 页会被送回首页
+      proMode: false,
     };
     if (!wx.cloud) {
       console.error("请使用 2.2.3 或以上的基础库以使用云能力");
