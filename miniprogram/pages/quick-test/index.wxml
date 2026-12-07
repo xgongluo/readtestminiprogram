@@ -1,0 +1,232 @@
+<!--pages/quick-test/index.wxml-->
+<view class="page">
+  <block wx:if="{{phase === 'ready'}}">
+    <view class="countdown-wrap">
+      <view class="countdown-label">连续测试 · {{difficulty.name}}</view>
+      <view class="countdown-num {{countdown === '开始' ? 'countdown-num-text' : ''}}">{{countdown}}</view>
+      <view class="countdown-hint">共 {{itemTotal}} 题，每个模块 1 题。看到「开始」后自动进入第 1 题。</view>
+    </view>
+  </block>
+
+  <block wx:elif="{{phase === 'aborted'}}">
+    <view class="aborted-wrap">
+      <view class="aborted-title">测试已中断</view>
+      <view class="aborted-text">连续测试需要按顺序完成 6 道题。已中断的作答不会生成结果。</view>
+      <button class="btn-primary" bindtap="onRestart">重新开始</button>
+      <button class="btn-ghost aborted-home" bindtap="onBackHome">返回首页</button>
+    </view>
+  </block>
+
+  <block wx:else>
+    <view class="topbar">
+      <view class="progress">
+        <view
+          class="progress-dot progress-{{item.state}}"
+          wx:for="{{progress}}"
+          wx:key="id"
+        ></view>
+      </view>
+      <text class="topbar-level">{{difficulty.name}}</text>
+    </view>
+
+    <view class="item-head">
+      <text class="item-index">第 {{itemIndex + 1}} / {{itemTotal}} 题</text>
+      <text class="item-title">{{item.title}}</text>
+    </view>
+
+    <view class="task-cue-wrap">
+      <text class="task-cue">{{item.cue}}</text>
+    </view>
+
+    <!-- 1. 数字顺序点击 -->
+    <block wx:if="{{item.type === 'digit-read'}}">
+      <view class="hud">
+        <view class="hud-left">
+          <text class="hud-count">{{grid.completed}}</text>
+          <text class="hud-total">/ {{grid.total}}</text>
+        </view>
+        <text class="hud-level">{{grid.rows}} × {{grid.cols}}</text>
+      </view>
+
+      <view class="grid">
+        <view
+          wx:for="{{grid.cells}}"
+          wx:key="id"
+          class="cell {{item.done ? 'cell-done' : ''}} {{grid.wrongIdx === index ? 'cell-wrong' : ''}}"
+          style="width:{{grid.cellSize}}rpx;height:{{grid.cellSize}}rpx;font-size:{{grid.fontSize}}rpx;"
+          data-idx="{{index}}"
+          bindtap="onGridTap"
+        >{{item.v}}</view>
+      </view>
+
+      <view class="error-tip {{grid.errorTip ? 'error-tip-show' : ''}}">{{grid.errorTip}}</view>
+    </block>
+
+    <!-- 2. 数字快速阅读 -->
+    <block wx:elif="{{item.type === 'digit-read-enhanced'}}">
+      <view class="hud">
+        <view class="hud-left">
+          <text class="hud-count">{{enhanced.completed}}</text>
+          <text class="hud-total">/ {{enhanced.total}}</text>
+        </view>
+        <text class="hud-level">从小到大</text>
+      </view>
+
+      <view class="read-stage" style="height:{{enhanced.height}}rpx;">
+        <view
+          wx:for="{{enhanced.items}}"
+          wx:key="id"
+          class="number {{item.done ? 'number-done' : ''}} {{enhanced.wrongId === item.id ? 'number-wrong' : ''}}"
+          style="left:{{item.x}}rpx;top:{{item.y}}rpx;width:{{item.width}}rpx;height:{{item.height}}rpx;font-size:{{enhanced.fontSize}}rpx;line-height:{{item.height}}rpx;"
+          data-idx="{{index}}"
+          bindtap="onEnhancedTap"
+        >{{item.text}}</view>
+      </view>
+
+      <view class="error-tip {{enhanced.errorTip ? 'error-tip-show' : ''}}">{{enhanced.errorTip}}</view>
+    </block>
+
+    <!-- 3. 动态数字追踪 -->
+    <block wx:elif="{{item.type === 'track-click'}}">
+      <view class="hud">
+        <view class="hud-target">
+          <text class="hud-target-label">目标</text>
+          <text class="hud-target-num">{{track.targetDigit}}</text>
+        </view>
+        <view class="hud-stats">
+          <view class="hud-stat">
+            <text class="hud-stat-v">{{track.hits}}</text>
+            <text class="hud-stat-k">命中</text>
+          </view>
+          <view class="hud-stat">
+            <text class="hud-stat-v">{{track.timeLeft}}</text>
+            <text class="hud-stat-k">秒</text>
+          </view>
+        </view>
+      </view>
+
+      <view class="tap-bar">
+        <text class="tap-dot"></text>
+        <text>{{track.tip}}</text>
+      </view>
+
+      <canvas
+        type="2d"
+        id="qtTrackCanvas"
+        class="track-canvas"
+        style="width:{{track.stageW}}px;height:{{track.stageH}}px;"
+        disable-scroll
+        bindtouchstart="onTrackTouchStart"
+        catchtouchmove="onTrackTouchMove"
+        bindtouchend="onTrackTouchEnd"
+        bindtouchcancel="onTrackTouchCancel"
+      ></canvas>
+
+      <view class="hint {{track.errorTip ? 'hint-error' : ''}}">{{track.errorTip}}</view>
+      <view class="hint-sub">{{track.misses}} 次脱靶 · 保持节奏</view>
+    </block>
+
+    <!-- 4. 倒序 / 镜像数字 -->
+    <block wx:elif="{{item.type === 'digit-mirror'}}">
+      <view class="stimulus-card">
+        <view class="stimulus-top">
+          <text class="mode-pill mode-{{mirror.trial.mode}}">{{mirror.trial.modeText}}</text>
+        </view>
+        <view class="stimulus-stage">
+          <view
+            class="stimulus-digits {{mirror.trial.mirrored ? 'stimulus-mirrored' : ''}}"
+            style="font-size:{{mirror.fontSize}}rpx;"
+          >{{mirror.trial.display}}</view>
+        </view>
+      </view>
+
+      <view class="options">
+        <view
+          class="option {{mirror.answered && index === mirror.correctIndex ? 'option-correct' : ''}} {{mirror.answered && index === mirror.selectedIndex && index !== mirror.correctIndex ? 'option-wrong' : ''}} {{mirror.answered && index !== mirror.correctIndex && index !== mirror.selectedIndex ? 'option-dim' : ''}}"
+          wx:for="{{mirror.options}}"
+          wx:key="id"
+          data-idx="{{index}}"
+          bindtap="onMirrorOptionTap"
+        >
+          <text class="option-text">{{item.text}}</text>
+        </view>
+      </view>
+
+      <view class="feedback {{mirror.feedbackTone === 'good' ? 'feedback-good' : ''}} {{mirror.feedbackTone === 'bad' ? 'feedback-bad' : ''}}">{{mirror.feedbackText}}</view>
+    </block>
+
+    <!-- 5. 镜像图形判断 -->
+    <block wx:elif="{{item.type === 'figure-mirror'}}">
+      <view class="stage-card">
+        <view class="stage-wrap" style="width:{{figure.stageW}}px;height:{{figure.stageH}}px;">
+          <canvas
+            type="2d"
+            id="qtFigureCanvas"
+            class="figure-canvas"
+            style="width:{{figure.stageW}}px;height:{{figure.stageH}}px;"
+          ></canvas>
+        </view>
+      </view>
+
+      <view class="answers">
+        <button
+          class="answer answer-yes {{figure.answered && figure.correctAnswer === 'yes' ? 'answer-correct' : ''}} {{figure.answered && figure.selectedAnswer === 'yes' && figure.correctAnswer !== 'yes' ? 'answer-wrong' : ''}} {{figure.answered && figure.selectedAnswer !== 'yes' && figure.correctAnswer !== 'yes' ? 'answer-dim' : ''}}"
+          data-answer="yes"
+          bindtap="onFigureAnswer"
+        >是</button>
+        <button
+          class="answer answer-no {{figure.answered && figure.correctAnswer === 'no' ? 'answer-correct' : ''}} {{figure.answered && figure.selectedAnswer === 'no' && figure.correctAnswer !== 'no' ? 'answer-wrong' : ''}} {{figure.answered && figure.selectedAnswer !== 'no' && figure.correctAnswer !== 'no' ? 'answer-dim' : ''}}"
+          data-answer="no"
+          bindtap="onFigureAnswer"
+        >否</button>
+      </view>
+
+      <view class="feedback {{figure.feedbackTone === 'good' ? 'feedback-good' : ''}} {{figure.feedbackTone === 'bad' ? 'feedback-bad' : ''}}">{{figure.feedbackText}}</view>
+    </block>
+
+    <!-- 6. 镜像字符匹配 -->
+    <block wx:elif="{{item.type === 'glyph-mirror'}}">
+      <view class="target-card">
+        <view class="target-top">
+          <text class="target-label">标准</text>
+          <text class="target-pool">{{glyph.trial.poolText}}</text>
+        </view>
+        <view class="target-stage">
+          <text class="target-glyph">{{glyph.trial.target}}</text>
+        </view>
+      </view>
+
+      <view class="glyph-options cols-{{glyph.optionCols}}">
+        <view
+          class="glyph-option {{glyph.answered && index === glyph.correctIndex ? 'glyph-option-correct' : ''}} {{glyph.answered && index === glyph.selectedIndex && index !== glyph.correctIndex ? 'glyph-option-wrong' : ''}} {{glyph.answered && index !== glyph.correctIndex && index !== glyph.selectedIndex ? 'glyph-option-dim' : ''}}"
+          wx:for="{{glyph.options}}"
+          wx:key="id"
+          data-idx="{{index}}"
+          bindtap="onGlyphOptionTap"
+        >
+          <text
+            class="option-glyph {{item.mirrored ? 'glyph-flipped' : ''}}"
+            style="font-size:{{glyph.optionFontSize}}rpx;"
+          >{{item.char}}</text>
+        </view>
+      </view>
+
+      <view class="feedback {{glyph.feedbackTone === 'good' ? 'feedback-good' : ''}} {{glyph.feedbackTone === 'bad' ? 'feedback-bad' : ''}}">{{glyph.feedbackText}}</view>
+    </block>
+  </block>
+
+  <view class="mask" wx:if="{{phase === 'between'}}">
+    <view class="mask-card">
+      <view class="mask-title mask-{{feedback.tone}}">{{feedback.title}}</view>
+      <view class="mask-text">{{feedback.text}}</view>
+      <view class="mask-next">即将进入第 {{itemIndex + 2}} 题</view>
+    </view>
+  </view>
+
+  <view class="mask" wx:if="{{phase === 'done'}}">
+    <view class="mask-card">
+      <view class="mask-title mask-good">全部完成</view>
+      <view class="mask-text">正在汇总连续测试结果…</view>
+    </view>
+  </view>
+</view>

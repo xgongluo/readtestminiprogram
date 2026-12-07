@@ -1,0 +1,51 @@
+<!--pages/home/index.wxml-->
+<view class="page">
+  <view class="hero">
+    <view class="hero-eyebrow">阅读能力 · 基础视觉筛查</view>
+    <view class="hero-title">开始评估</view>
+    <view class="hero-desc">选择难度后，系统会从 {{moduleCount}} 个评估模块中各取 1 题，组成一次连续的 {{moduleCount}} 题测试，约需 2–4 分钟。</view>
+  </view>
+
+  <view class="card">
+    <view class="card-title">选择难度</view>
+    <view class="levels">
+      <view
+        class="level {{levelIndex === index ? 'level-active' : ''}}"
+        wx:for="{{levels}}"
+        wx:key="id"
+        data-index="{{index}}"
+        bindtap="onSelectLevel"
+      >
+        <view class="level-name">{{item.name}}</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="flow">
+    <view class="flow-title">本次测试包含</view>
+    <view class="flow-list">
+      <view class="flow-item" wx:for="{{modules}}" wx:key="type">
+        <text class="flow-no">{{index + 1}}</text>
+        <text class="flow-text">{{item.title}}</text>
+      </view>
+    </view>
+    <view class="flow-note">每个模块 1 题，共 {{moduleCount}} 题；完成一题后自动进入下一题。</view>
+  </view>
+
+  <button class="btn-primary" bindtap="onStart">开始连续测试</button>
+
+  <view class="pro-entry" bindtap="onProMode">
+    <text class="pro-entry-title">专业模式</text>
+    <text class="pro-entry-desc">逐个模块单独评估</text>
+    <text class="pro-entry-arrow">›</text>
+  </view>
+
+  <view class="tips">
+    <view class="tip"><text class="tip-dot"></text><text class="tip-text">保持环境安静、光线充足，屏幕亮度适中</text></view>
+    <view class="tip"><text class="tip-dot"></text><text class="tip-text">由受试者本人独立完成，中途不要提示或打断</text></view>
+    <view class="tip"><text class="tip-dot"></text><text class="tip-text">手机竖屏握持，眼睛与屏幕距离约 30–40 厘米</text></view>
+  </view>
+
+  <view class="disclaimer">本工具用于阅读相关视觉功能的初步筛查，不构成医学诊断。如筛查结果异常，请前往专业机构进一步检查。</view>
+  <view class="version">{{version}}</view>
+</view>

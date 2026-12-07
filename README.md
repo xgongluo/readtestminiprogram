@@ -2,6 +2,11 @@
 
 面向阅读能力基础视觉功能的评估类微信小程序。
 
+## 两种模式
+
+- **普通模式**（默认首页）：只选择一次难度，系统从每个评估模块中各取 1 题组成连续测试（题量随模块列表自动计算），完成一题自动进入下一题，最后给出逐题摘要与综合评级。
+- **专业模式**：逐模块单独评估，可选择每个模块自己的难度与作答方式，并查看该模块的完整指标。
+
 ## 技术栈
 
 - 原生微信小程序（WXML / WXSS / JS）
@@ -14,7 +19,10 @@
 miniprogram/            小程序前端
   app.js                云开发初始化、全局数据
   app.json              页面注册、全局窗口样式
-  pages/index/          首页（模块入口）
+  pages/home/           普通模式首页（选择难度 + 连续测试入口）
+  pages/quick-test/     连续测试页（每个模块 1 题，题量随模块列表自动计算）
+  pages/quick-result/   连续测试结果（逐题摘要 + 综合评级）
+  pages/index/          专业模式首页（逐模块入口）
   pages/digit-read/     数字顺序点击阅读测试（按 1、2、3… 顺序点击）评估模块
   pages/digit-read-enhanced/ 数字快速阅读增强版（0–9 随机数字不规则排布，按数值大小点读）评估模块
   pages/track-click/    动态数字追踪点击（数字沿轨道移动并随机折返，点击/跟随目标；跟随模式用手指上方的笔尖光标判定）评估模块
@@ -28,6 +36,8 @@ miniprogram/            小程序前端
   utils/track-config.js 关卡与全局参数
   utils/track-input.js  跟随模式的笔尖光标偏移计算（触点 → 判定光标）
   utils/track-motion.js 换向间隔与折返随机化（随机间隔 + 概率跳过换向）
+  utils/quick-test-config.js 连续测试难度与六个模块的单题参数
+  utils/quick-test-engine.js 连续测试出题、单题评分与结果汇总（纯函数）
   utils/digit-read-enhanced-config.js 增强版数字阅读关卡与错误文案
   utils/digit-read-enhanced-engine.js 增强版数字阅读出题、不规则排版与结果统计
   utils/mirror-config.js 倒序 / 镜像关卡、数字池与题型文案
@@ -57,7 +67,9 @@ node scripts/test-mirror.js   # 倒序 / 镜像出题与统计纯函数
 node scripts/test-figure-mirror.js  # 镜像图形出题、错误分类与统计纯函数
 node scripts/test-glyph-mirror.js   # 镜像数字/字母匹配出题、候选构造与统计纯函数
 node scripts/test-digit-read-enhanced.js  # 增强版数字阅读出题、排版与统计纯函数
+node scripts/test-quick-test.js  # 连续测试出题、单题评分与结果汇总纯函数
 node scripts/smoke-pages.js   # 追踪页、倒序/镜像页、镜像图形页、字形匹配页、增强版数字阅读页与结果页冒烟测试
+node scripts/smoke-quick-test.js  # 连续测试全流程、结果页与普通/专业模式入口冒烟测试
 ```
 
 ## 参考文档

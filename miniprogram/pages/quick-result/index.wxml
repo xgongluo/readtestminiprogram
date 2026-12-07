@@ -1,0 +1,59 @@
+<!--pages/quick-result/index.wxml-->
+<view class="page" wx:if="{{report}}">
+  <view class="hero">
+    <view class="done-badge">已完成</view>
+    <view class="hero-title">连续测试完成</view>
+    <view class="hero-sub">{{report.difficultyName}} · 共 {{report.total}} 题 · 用时 {{durationText}} 秒</view>
+  </view>
+
+  <view class="stat-grid">
+    <view class="stat">
+      <view class="stat-value">{{durationText}} s</view>
+      <view class="stat-label">总用时</view>
+    </view>
+    <view class="stat">
+      <view class="stat-value">{{correctText}}</view>
+      <view class="stat-label">判断题正确</view>
+    </view>
+    <view class="stat">
+      <view class="stat-value">{{averageText}}</view>
+      <view class="stat-label">综合得分</view>
+    </view>
+    <view class="stat">
+      <view class="stat-value">{{report.total}} / {{report.total}}</view>
+      <view class="stat-label">完成题数</view>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="card-title">本次评级</view>
+    <view class="overall overall-{{report.overall}}">
+      <text class="overall-text">{{report.overallText}}</text>
+      <text class="overall-label">综合</text>
+    </view>
+    <view class="rating-note">综合评级取 {{report.total}} 题中表现最弱的一项；得分是各题示例评分的平均值，正式常模校准后才会用于结论输出。</view>
+  </view>
+
+  <view class="card">
+    <view class="card-title">各题表现</view>
+    <view class="item-row" wx:for="{{report.items}}" wx:key="type">
+      <text class="item-no">{{item.index}}</text>
+      <view class="item-main">
+        <text class="item-name">{{item.title}}</text>
+        <text class="item-summary">{{item.summary}}</text>
+      </view>
+      <text class="rating-pill rating-{{item.rating}}">{{item.ratingText}}</text>
+    </view>
+  </view>
+
+  <view class="card card-quiet">
+    <view class="quiet-text">本次结果未保存到云端，退出后不可查看。如需逐模块查看完整指标，可进入专业模式单独评估。</view>
+  </view>
+
+  <view class="pro-link" bindtap="onProMode">进入专业模式 ›</view>
+
+  <view class="actions">
+    <button class="btn-ghost" bindtap="onHome">返回首页</button>
+    <button class="btn-primary" bindtap="onRetry">再测一次</button>
+  </view>
+</view>

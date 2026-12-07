@@ -1,0 +1,368 @@
+// utils/quick-test-engine.js
+// 普通模式「连续测试」的纯函数层：按 quick-test-config.js 中的模块列表，
+// 每个模块生成 1 道题，并把作答结果汇总为可展示的连续测试报告。
+// 模块数量由配置决定，新增模块时这里会自动计算，无需改题量。
+// 出题与统计都可直接在 Node 中测试。
+
+const { MODULES } = require("./quick-test-config");
+const { buildTask } = require("./digit-read-enhanced-engine");
+const { buildTrial: buildMirrorTrial } = require("./mirror-engine");
+const { buildTrials: buildFigureTrials } = require("./figure-engine");
+const { buildTrial: buildGlyphTrial } = require("./glyph-mirror-engine");
+const { LEVELS: TRACK_LEVELS } = require("./track-config");
+
+const GRID_WIDTH = 702; // rpx，与数字顺序点击页一致
+const CELL_GAP = 10; // rpx
+
+const RATING_TEXT = { good: "良好", fair: "一般", risk: "需关注" };
+const RATING_SCORE = { good: 100, fair: 72, risk: 45 };
+const SEVERITY = { good: 0, fair: 1, risk: 2 };
+
+function toRandom(rng) {
+  return typeof rng === "function" ? rng : Math.random;
+}
+
+function shuffle(list, rng) {
+  const rand = toRandom(rng);
+  for (let i = list.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    const tmp = list[i];
+    list[i] = list[j];
+    list[j] = tmp;
+  }
+  return list;
+}
+
+function pickOne(list, rng) {
+  return list[Math.floor(toRandom(rng)() * list.length)];
+}
+
+function findTrackLevel(id) {
+  for (let i = 0; i < TRACK_LEVELS.length; i++) {
+    if (TRACK_LEVELS[i].id === id) return TRACK_LEVELS[i];
+  }
+  return TRACK_LEVELS[0];
+}
+
+// ---------------- 出题 ----------------
+
+function buildGridItem(config, rng) {
+  const total = config.rows * config.cols;
+  const values = [];
+  for (let i = 1; i <= total; i++) values.push(i);
+  shuffle(values, rng);
+
+  const cells = values.map(function (value, index) {
+    return { id: index, v: value, done: false };
+  });
+  const cellSize = Math.floor(
+    (GRID_WIDTH - CELL_GAP * config.cols) / config.cols
+  );
+
+  return {
+    cells: cells,
+    total: total,
+    rows: config.rows,
+    cols: config.cols,
+    cellSize: cellSize,
+    fontSize: config.fontSize,
+  };
+}
+
+function buildEnhancedItem(config, rng) {
+  const task = buildTask(
+    { count: config.count, fontSize: config.fontSize },
+    rng
+  );
+  return {
+    items: task.items,
+    sequence: task.sequence,
+    total: task.items.length,
+    height: task.height,
+    fontSize: config.fontSize,
+  };
+}
+
+function buildTrackItem(config) {
+  const base = findTrackLevel(config.levelId);
+  return {
+    level: Object.assign({}, base, { durationMs: config.durationMs }),
+  };
+}
+
+function buildMirrorItem(config, rng) {
+  const mode = pickOne(["reverse", "mirror"], rng);
+  return {
+    trial: buildMirrorTrial(config.digits, mode, rng, 0),
+  };
+}
+
+function buildFigureItem(config, rng) {
+  const relation = pickOne(config.relations, rng);
+  const level = {
+    id: "QT",
+    name: "连续测试",
+    trials: 1,
+    categories: config.categories,
+    relations: {},
+  };
+  level.relations[relation] = 1;
+  return {
+    trial: buildFigureTrials(level, rng)[0],
+  };
+}
+
+function buildGlyphItem(config, rng) {
+  const instruction = pickOne(["same", "mirror"], rng);
+  const pool = pickOne(config.pools, rng);
+  return {
+    trial: buildGlyphTrial(
+      { options: config.options },
+      instruction,
+      pool,
+      rng,
+      0
+    ),
+  };
+}
+
+function cueFor(type, data) {
+  if (type === "digit-read") return "按 1 → 2 → 3… 顺序点";
+  if (type === "digit-read-enhanced") return "从小到大点数字";
+  if (type === "track-click") return "点中目标数字，不要停";
+  if (type === "digit-mirror") return "选出正确读法";
+  if (type === "figure-mirror") return "右图是左图的左右镜像吗？";
+  if (type === "glyph-mirror" && data && data.trial) {
+    return data.trial.instructionText + " · " + data.trial.rule;
+  }
+  return "";
+}
+
+// 每个模块的出题器。新增模块时，在 quick-test-config.js 的 MODULES 中加一项，
+// 并在这里补一个同类型的出题器即可；题量与页面进度会自动跟着模块列表变化。
+const ITEM_BUILDERS = {
+  "digit-read": function (difficulty, rng) {
+    return buildGridItem(difficulty.digitRead, rng);
+  },
+  "digit-read-enhanced": function (difficulty, rng) {
+    return buildEnhancedItem(difficulty.enhanced, rng);
+  },
+  "track-click": function (difficulty) {
+    return buildTrackItem(difficulty.track);
+  },
+  "digit-mirror": function (difficulty, rng) {
+    return buildMirrorItem(difficulty.mirror, rng);
+  },
+  "figure-mirror": function (difficulty, rng) {
+    return buildFigureItem(difficulty.figure, rng);
+  },
+  "glyph-mirror": function (difficulty, rng) {
+    return buildGlyphItem(difficulty.glyph, rng);
+  },
+};
+
+// 一次连续测试的完整题目计划：模块列表中的每一项各 1 题。
+function buildSession(difficulty, rng) {
+  if (!difficulty) throw new Error("缺少难度配置");
+  const random = toRandom(rng);
+
+  return {
+    difficultyId: difficulty.id,
+    difficultyName: difficulty.name,
+    items: MODULES.map(function (module, index) {
+      const builder = ITEM_BUILDERS[module.type];
+      if (!builder) {
+        throw new Error("连续测试缺少模块出题器：" + module.type);
+      }
+      const data = builder(difficulty, random);
+      return {
+        index: index,
+        type: module.type,
+        title: module.title,
+        short: module.short,
+        cue: cueFor(module.type, data),
+        data: data,
+      };
+    }),
+  };
+}
+
+// ---------------- 评分 ----------------
+
+function rateAtMost(value, good, fair) {
+  if (value == null || !isFinite(value)) return "risk";
+  if (value <= good) return "good";
+  if (value <= fair) return "fair";
+  return "risk";
+}
+
+function worstLevel(levels) {
+  return levels.reduce(function (acc, cur) {
+    return SEVERITY[cur] > SEVERITY[acc] ? cur : acc;
+  }, "good");
+}
+
+function fmtSec(ms) {
+  if (ms == null || !isFinite(ms)) return "—";
+  return (ms / 1000).toFixed(1) + " s";
+}
+
+function fmtPct(ratio) {
+  if (ratio == null || !isFinite(ratio)) return "—";
+  return Math.round(ratio * 100) + "%";
+}
+
+function ratingBlock(rating, summary, correct) {
+  return {
+    rating: rating,
+    ratingText: RATING_TEXT[rating],
+    score: RATING_SCORE[rating],
+    summary: summary,
+    correct: correct == null ? null : !!correct,
+  };
+}
+
+// 把单题原始结果转成结果页可直接展示的摘要与评级。
+function describeItem(result, difficulty) {
+  const data = result.data || {};
+
+  if (result.type === "digit-read") {
+    const speed = rateAtMost(data.perCell, 1000, 1800);
+    const accuracy = rateAtMost(data.errorCount, 0, 2);
+    const rating = worstLevel([speed, accuracy]);
+    return ratingBlock(
+      rating,
+      "用时 " +
+        fmtSec(data.totalTime) +
+        " · 错误 " +
+        (data.errorCount || 0) +
+        " 次",
+      null
+    );
+  }
+
+  if (result.type === "digit-read-enhanced") {
+    const errorRate =
+      data.totalItems > 0 ? (data.errorCount / data.totalItems) * 100 : 100;
+    const speed = rateAtMost(data.perItem, 900, 1700);
+    const accuracy = rateAtMost(errorRate, 3, 8);
+    const rating = worstLevel([speed, accuracy]);
+    return ratingBlock(
+      rating,
+      "用时 " +
+        fmtSec(data.totalTime) +
+        " · 正确率 " +
+        fmtPct(data.accuracy),
+      null
+    );
+  }
+
+  if (result.type === "track-click") {
+    const total = (data.hits || 0) + (data.misses || 0);
+    const missRate = total ? ((data.misses || 0) / total) * 100 : 100;
+    const rating = rateAtMost(missRate, 5, 15);
+    return ratingBlock(
+      rating,
+      "命中 " +
+        (data.hits || 0) +
+        " 次 · 脱靶 " +
+        (data.misses || 0) +
+        " 次 · 用时 " +
+        fmtSec(result.durationMs),
+      null
+    );
+  }
+
+  if (
+    result.type === "digit-mirror" ||
+    result.type === "figure-mirror" ||
+    result.type === "glyph-mirror"
+  ) {
+    const correct = !!data.correct;
+    return ratingBlock(
+      correct ? "good" : "risk",
+      (correct ? "判断正确" : "判断错误") +
+        " · 反应 " +
+        fmtSec(data.rtMs),
+      correct
+    );
+  }
+
+  return ratingBlock("fair", "已完成", null);
+}
+
+function average(list) {
+  if (!list.length) return 0;
+  let sum = 0;
+  for (let i = 0; i < list.length; i++) sum += list[i];
+  return sum / list.length;
+}
+
+// 汇总全部题目结果。results 按题目顺序传入，每项形如
+// { type, durationMs, data }，data 为各题型自己的原始记录。
+function buildQuickResult(results, difficulty, meta) {
+  const list = results || [];
+  const info = meta || {};
+  const finishedAt = info.finishedAt || Date.now();
+  const startedAt = info.startedAt || null;
+
+  const items = list.map(function (result, index) {
+    const desc = describeItem(result, difficulty);
+    return {
+      index: index + 1,
+      type: result.type,
+      title: result.title || "",
+      durationMs: result.durationMs == null ? null : result.durationMs,
+      rating: desc.rating,
+      ratingText: desc.ratingText,
+      score: desc.score,
+      summary: desc.summary,
+      correct: desc.correct,
+    };
+  });
+
+  const overall = list.length
+    ? worstLevel(
+        items.map(function (item) {
+          return item.rating;
+        })
+      )
+    : "risk";
+  const choiceItems = items.filter(function (item) {
+    return item.correct != null;
+  });
+
+  return {
+    mode: "quick-test",
+    difficultyId: difficulty ? difficulty.id : "",
+    difficultyName: difficulty ? difficulty.name : "",
+    total: items.length,
+    items: items,
+    correctCount: choiceItems.filter(function (item) {
+      return item.correct;
+    }).length,
+    choiceTotal: choiceItems.length,
+    overall: overall,
+    overallText: RATING_TEXT[overall],
+    score: Math.round(
+      average(
+        items.map(function (item) {
+          return item.score;
+        })
+      )
+    ),
+    durationMs:
+      startedAt != null ? Math.max(0, finishedAt - startedAt) : null,
+    startedAt: startedAt,
+    finishedAt: finishedAt,
+  };
+}
+
+module.exports = {
+  GRID_WIDTH,
+  CELL_GAP,
+  RATING_TEXT,
+  buildSession,
+  describeItem,
+  buildQuickResult,
+};

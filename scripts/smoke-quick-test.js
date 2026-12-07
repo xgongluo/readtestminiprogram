@@ -1,0 +1,373 @@
+// scripts/smoke-quick-test.js
+// 无微信运行时的连续测试页面冒烟测试：用假 canvas / wx API 驱动 6 道题，
+// 验证题目衔接、作答判定、结果汇总与结果页跳转。
+// 运行：node scripts/smoke-quick-test.js
+
+const assert = require("assert");
+const path = require("path");
+const {
+  MODULES,
+} = require("../miniprogram/utils/quick-test-config");
+
+const ROOT = path.join(__dirname, "..");
+
+function noop() {}
+
+function createEnv() {
+  const ctx = new Proxy(
+    {},
+    {
+      get(target, key) {
+        if (key in target) return target[key];
+        return noop;
+      },
+      set(target, key, value) {
+        target[key] = value;
+        return true;
+      },
+    }
+  );
+
+  const env = {
+    ctx: ctx,
+    canvas: null,
+    rafCb: null,
+    redirects: [],
+    navigations: [],
+    relaunches: [],
+    toasts: [],
+  };
+
+  env.canvas = {
+    width: 0,
+    height: 0,
+    getContext() {
+      return ctx;
+    },
+    requestAnimationFrame(cb) {
+      env.rafCb = cb;
+      return 1;
+    },
+    cancelAnimationFrame() {
+      env.rafCb = null;
+    },
+  };
+
+  global.wx = {
+    getDeviceInfo() {
+      return { platform: "ios" };
+    },
+    getWindowInfo() {
+      return { pixelRatio: 2, windowWidth: 375, windowHeight: 812 };
+    },
+    getSystemInfoSync() {
+      return { pixelRatio: 2, windowWidth: 375, windowHeight: 812 };
+    },
+    nextTick(cb) {
+      setTimeout(cb, 0);
+    },
+    createSelectorQuery() {
+      const q = {
+        in() {
+          return q;
+        },
+        select() {
+          return q;
+        },
+        fields() {
+          return q;
+        },
+        exec(cb) {
+          cb([
+            {
+              node: env.canvas,
+              width: 351,
+              height: 410,
+              left: 0,
+              top: 0,
+            },
+          ]);
+        },
+      };
+      return q;
+    },
+    setKeepScreenOn: noop,
+    vibrateShort: noop,
+    showToast(opts) {
+      env.toasts.push(opts);
+    },
+    redirectTo(opts) {
+      env.redirects.push(opts);
+    },
+    navigateTo(opts) {
+      env.navigations.push(opts);
+    },
+    reLaunch(opts) {
+      env.relaunches.push(opts);
+    },
+    showModal: noop,
+  };
+
+  return env;
+}
+
+const app = { globalData: { lastResult: null } };
+global.getApp = function () {
+  return app;
+};
+
+function clone(value) {
+  return JSON.parse(JSON.stringify(value));
+}
+
+function createPage(config) {
+  const page = Object.assign({}, config);
+  page.data = clone(config.data);
+  page.setData = function (patch, cb) {
+    Object.assign(this.data, patch);
+    if (cb) cb();
+  };
+  return page;
+}
+
+function sleep(ms) {
+  return new Promise(function (resolve) {
+    setTimeout(resolve, ms);
+  });
+}
+
+function loadPageConfig(relativePath) {
+  let captured = null;
+  global.Page = function (cfg) {
+    captured = cfg;
+  };
+  const modPath = path.join(ROOT, relativePath);
+  delete require.cache[require.resolve(modPath)];
+  require(modPath);
+  return captured;
+}
+
+function indexByValue(cells) {
+  const map = {};
+  cells.forEach(function (cell, index) {
+    map[cell.v] = index;
+  });
+  return map;
+}
+
+function tapGrid(page) {
+  const grid = page.data.grid;
+  const map = indexByValue(grid.cells);
+  for (let value = 1; value <= grid.total; value++) {
+    page._lastTapAt = 0;
+    page.onGridTap({ currentTarget: { dataset: { idx: map[value] } } });
+  }
+}
+
+function tapEnhanced(page) {
+  const sequence = page._enhancedSequence;
+  for (let rank = 0; rank < sequence.length; rank++) {
+    page._lastTapAt = 0;
+    page.onEnhancedTap({
+      currentTarget: { dataset: { idx: sequence[rank] } },
+    });
+  }
+}
+
+function stepTrack(env, times) {
+  for (let i = 0; i < times; i++) {
+    const cb = env.rafCb;
+    if (!cb) return;
+    cb((i + 1) * 16.7);
+  }
+}
+
+async function main() {
+  const env = createEnv();
+  const config = loadPageConfig(
+    path.join("miniprogram", "pages", "quick-test", "index.js")
+  );
+  const page = createPage(config);
+
+  page.onLoad({ level: "D1" });
+  assert.strictEqual(page.data.difficulty.id, "D1");
+  assert.strictEqual(page.data.itemTotal, MODULES.length);
+  assert.strictEqual(page.data.progress.length, MODULES.length);
+
+  page.onReady();
+  page.clearCountdown();
+  page._sessionStartedAt = Date.now();
+  page.startItem(0);
+  assert.strictEqual(page.data.item.type, "digit-read");
+  assert.strictEqual(page.data.grid.cells.length, 9);
+
+  // 第 1 题：数字顺序点击
+  tapGrid(page);
+  await sleep(340);
+  assert.strictEqual(page._results.length, 1);
+  assert.strictEqual(page.data.phase, "between");
+  page.clearFeedbackTimer();
+  page.startItem(1);
+
+  // 第 2 题：数字快速阅读
+  assert.strictEqual(page.data.item.type, "digit-read-enhanced");
+  assert.strictEqual(page.data.enhanced.total, 12);
+  tapEnhanced(page);
+  await sleep(340);
+  assert.strictEqual(page._results.length, 2);
+  page.clearFeedbackTimer();
+  page.startItem(2);
+
+  // 第 3 题：动态数字追踪
+  assert.strictEqual(page.data.item.type, "track-click");
+  await sleep(30);
+  assert.ok(page._track, "track item should be set up");
+  // 前 1.2 秒为准备阶段，驱动足够帧后再作答
+  stepTrack(env, 90);
+  assert.ok(page._track.positions.length > 0);
+
+  const target = page._track.positions.filter(function (digit) {
+    return digit.isTarget;
+  })[0];
+  assert.ok(target, "track target should exist");
+  for (let i = 0; i < 4; i++) {
+    page.onTrackTouchStart({
+      touches: [{ x: target.x, y: target.y }],
+    });
+    page.onTrackTouchEnd({
+      changedTouches: [{ x: target.x, y: target.y }],
+    });
+  }
+  page.onTrackTouchStart({ touches: [{ x: 2, y: 2 }] });
+  page.onTrackTouchEnd({ changedTouches: [{ x: 2, y: 2 }] });
+  assert.strictEqual(page.data.track.hits, 4);
+  assert.strictEqual(page.data.track.misses, 1);
+
+  page.finishTrack();
+  await sleep(380);
+  assert.strictEqual(page._results.length, 3);
+  page.clearFeedbackTimer();
+  page.startItem(3);
+
+  // 第 4 题：倒序 / 镜像数字
+  assert.strictEqual(page.data.item.type, "digit-mirror");
+  assert.ok(page.data.mirror.options.length === 4);
+  page._lastTapAt = 0;
+  page.onMirrorOptionTap({
+    currentTarget: { dataset: { idx: page.data.mirror.correctIndex } },
+  });
+  await sleep(700);
+  assert.strictEqual(page._results.length, 4);
+  assert.strictEqual(page._results[3].data.correct, true);
+  page.clearFeedbackTimer();
+  page.startItem(4);
+
+  // 第 5 题：镜像图形判断
+  assert.strictEqual(page.data.item.type, "figure-mirror");
+  await sleep(30);
+  assert.ok(page.data.figure.trial, "figure trial should exist");
+  page._lastTapAt = 0;
+  page.onFigureAnswer({
+    currentTarget: {
+      dataset: { answer: page.data.figure.trial.correctAnswer },
+    },
+  });
+  await sleep(700);
+  assert.strictEqual(page._results.length, 5);
+  assert.strictEqual(page._results[4].data.correct, true);
+  page.clearFeedbackTimer();
+  page.startItem(5);
+
+  // 最后一题：镜像字符匹配
+  assert.strictEqual(page.data.item.type, "glyph-mirror");
+  page._lastTapAt = 0;
+  page.onGlyphOptionTap({
+    currentTarget: { dataset: { idx: page.data.glyph.correctIndex } },
+  });
+  await sleep(1500);
+
+  const report = app.globalData.lastResult;
+  assert.ok(report, "quick test report should be written");
+  assert.strictEqual(report.mode, "quick-test");
+  assert.strictEqual(report.total, MODULES.length);
+  assert.strictEqual(report.items.length, MODULES.length);
+  assert.strictEqual(report.correctCount, 3);
+  assert.strictEqual(report.choiceTotal, 3);
+  assert.strictEqual(report.difficultyId, "D1");
+  assert.ok(report.durationMs >= 0);
+  assert.ok(report.overallText);
+
+  const redirect = env.redirects[env.redirects.length - 1];
+  assert.ok(redirect, "should redirect to result page");
+  assert.strictEqual(redirect.url, "/pages/quick-result/index");
+  console.log("ok   quick test flow");
+
+  // 结果页
+  const resultConfig = loadPageConfig(
+    path.join("miniprogram", "pages", "quick-result", "index.js")
+  );
+  app.globalData.lastResult = report;
+  const resultPage = createPage(resultConfig);
+  resultPage.onLoad();
+  assert.strictEqual(resultPage.data.report.mode, "quick-test");
+  assert.ok(resultPage.data.durationText.indexOf(".") > 0);
+  assert.strictEqual(resultPage.data.correctText, "3 / 3");
+  assert.strictEqual(resultPage.data.report.items.length, 6);
+
+  resultPage.onRetry();
+  const retry = env.redirects[env.redirects.length - 1];
+  assert.strictEqual(retry.url, "/pages/quick-test/index?level=D1");
+
+  resultPage.onProMode();
+  assert.strictEqual(
+    env.navigations[env.navigations.length - 1].url,
+    "/pages/index/index"
+  );
+
+  resultPage.onHome();
+  assert.strictEqual(
+    env.relaunches[env.relaunches.length - 1].url,
+    "/pages/home/index"
+  );
+  console.log("ok   quick result page");
+
+  // 普通模式首页 / 专业模式页
+  const homeConfig = loadPageConfig(
+    path.join("miniprogram", "pages", "home", "index.js")
+  );
+  const homePage = createPage(homeConfig);
+  assert.strictEqual(homePage.data.levels.length, 4);
+  assert.strictEqual(homePage.data.moduleCount, MODULES.length);
+  homePage.onSelectLevel({ currentTarget: { dataset: { index: 2 } } });
+  assert.strictEqual(homePage.data.levelIndex, 2);
+  homePage.onStart();
+  assert.strictEqual(
+    env.navigations[env.navigations.length - 1].url,
+    "/pages/quick-test/index?level=D3"
+  );
+  homePage.onProMode();
+  assert.strictEqual(
+    env.navigations[env.navigations.length - 1].url,
+    "/pages/index/index"
+  );
+  console.log("ok   normal mode home");
+
+  const proConfig = loadPageConfig(
+    path.join("miniprogram", "pages", "index", "index.js")
+  );
+  const proPage = createPage(proConfig);
+  assert.strictEqual(proPage.data.modules.length, 7);
+  proPage.onNormalMode();
+  assert.strictEqual(
+    env.relaunches[env.relaunches.length - 1].url,
+    "/pages/home/index"
+  );
+  console.log("ok   professional mode hub");
+
+  console.log("\nsmoke quick tests passed");
+}
+
+main().catch(function (err) {
+  console.error("FAIL", err && err.stack ? err.stack : err);
+  process.exitCode = 1;
+});

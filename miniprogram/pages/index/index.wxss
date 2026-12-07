@@ -3,8 +3,29 @@
   padding: 0 24rpx 64rpx;
 }
 
+.mode-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 24rpx 8rpx 0;
+}
+
+.mode-badge {
+  padding: 5rpx 18rpx;
+  border-radius: 999rpx;
+  background: #e7f5ef;
+  color: #2e7d6b;
+  font-size: 22rpx;
+  font-weight: 600;
+}
+
+.mode-link {
+  font-size: 23rpx;
+  color: #6b7280;
+}
+
 .hero {
-  padding: 40rpx 8rpx 8rpx;
+  padding: 30rpx 8rpx 8rpx;
 }
 
 .hero-eyebrow {

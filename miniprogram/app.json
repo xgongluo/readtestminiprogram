@@ -1,5 +1,8 @@
 {
   "pages": [
+    "pages/home/index",
+    "pages/quick-test/index",
+    "pages/quick-result/index",
     "pages/index/index",
     "pages/digit-read/index",
     "pages/digit-read-enhanced/index",
@@ -9,7 +12,7 @@
     "pages/glyph-mirror/index",
     "pages/result/index"
   ],
-  "entryPagePath": "pages/index/index",
+  "entryPagePath": "pages/home/index",
   "window": {
     "backgroundColor": "#F5F6F8",
     "backgroundTextStyle": "dark",

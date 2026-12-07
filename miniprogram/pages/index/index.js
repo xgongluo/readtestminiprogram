@@ -51,7 +51,11 @@ Page({
         enabled: false,
       },
     ],
-    version: "v0.6.0",
+    version: "v0.7.0",
+  },
+
+  onNormalMode() {
+    wx.reLaunch({ url: "/pages/home/index" });
   },
 
   onModuleTap(e) {
