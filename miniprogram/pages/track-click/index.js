@@ -19,7 +19,11 @@ const {
 } = require("../../utils/track-config");
 const { buildPath } = require("../../utils/path");
 const { createTracker } = require("../../utils/track-metrics");
-const { followOffsetPx, cursorFromTouch } = require("../../utils/track-input");
+const {
+  followOffsetPx,
+  cursorFromTouch,
+  judgeTapGesture,
+} = require("../../utils/track-input");
 const {
   nextReverseDelay,
   nextReverseExtendDelay,
@@ -306,6 +310,9 @@ Page({
     this._lastHitT = null;
     this._tapTipState = "";
     this._tapTipText = "";
+    // 手势形状统计：hold/drag 在旧规则里会被整条丢弃
+    this._gestureShape = { tap: 0, hold: 0, drag: 0 };
+    this._recoveredTaps = 0;
     this._reverseEvery = level.reverseEveryMs || 0;
     // 首次换向也随机，避免每局都在同一时刻掉头
     this._nextReverse = this._reverseEvery
@@ -356,9 +363,8 @@ Page({
     this._lastTs = null;
     this._startedAtWall = Date.now();
     this._lastSecLeft = Math.ceil(this.data.level.durationMs / 1000);
-    // 倒计时期间若已按住目标，直接延续为有效跟随
-    this._everContact = !!this._contact;
-    // 练习阶段可能已经“套住”过，正式试次重新从引导状态开始
+    // 练习阶段若已套住目标，正式试次直接从「已捕获」继续：
+    // 此刻手指确实按在目标上，重置成引导提示反而会显示错误的状态
     this._captured = !!this._onTarget;
     // 正式试次里第一次按住之前，落位提示一直显示
     this._touchedInRun = !!this._contact;
@@ -718,15 +724,17 @@ Page({
     if (!touch) return;
     if (this.data.answerMode !== "tap") return;
 
-    const p = this.touchPoint(e, true) || { x: touch.x, y: touch.y };
-    const moved = Math.max(
-      touch.moved,
-      dist(p.x, p.y, touch.startX, touch.startY)
+    // 判定走共享规则：按「按下」那一刻的位置算，长按与拖动不再被丢弃
+    const gesture = judgeTapGesture(
+      touch,
+      this.touchPoint(e, true),
+      this._trialT - touch.startT,
+      { moveLimit: TAP_MOVE_LIMIT, timeLimit: TAP_TIME_LIMIT }
     );
-    const held = this._trialT - touch.startT;
-    if (moved > TAP_MOVE_LIMIT || held > TAP_TIME_LIMIT) return;
+    this._gestureShape[gesture.shape] += 1;
+    if (gesture.discardedByOldRule) this._recoveredTaps += 1;
 
-    this.handleTap(p.x, p.y);
+    this.handleTap(gesture.x, gesture.y);
   },
 
   onTouchCancel() {
@@ -822,6 +830,9 @@ Page({
       distractorCount: level.distractors,
       durationMs: durationMs,
       speedPxPerSec: Math.round(this._speed),
+      // 手势构成：recoveredTaps 是旧规则会整条丢掉、现在已计入的次数
+      gestureShape: this._gestureShape,
+      recoveredTaps: this._recoveredTaps,
 
       hitCount: m.hitCount,
       missCount: m.missCount,

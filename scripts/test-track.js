@@ -8,6 +8,7 @@ const { createTracker } = require("../miniprogram/utils/track-metrics");
 const {
   followOffsetPx,
   cursorFromTouch,
+  judgeTapGesture,
 } = require("../miniprogram/utils/track-input");
 const {
   nextReverseDelay,
@@ -353,6 +354,47 @@ caseRun("motion: 到达换向时刻可随机跳过继续向前", function () {
     }
   }
   assert.ok(flips > 700 && flips < 830, "换向比例应约 78%，实际 " + flips);
+});
+
+caseRun("judgeTapGesture: 判定位置取按下点，不是抬手点", function () {
+  // 按准时目标就在手指下，抬手时手指漂了 40px——旧实现会用漂移后的位置判定
+  const touch = { x: 100, y: 80, startX: 100, startY: 80, startT: 0, moved: 0 };
+  const g = judgeTapGesture(touch, { x: 140, y: 95 }, 180);
+  assert.strictEqual(g.x, 100, "应按按下位置判定");
+  assert.strictEqual(g.y, 80);
+  assert.ok(g.movedPx >= 40, "抬手位移仍应被记录用于诊断，实际 " + g.movedPx);
+  assert.strictEqual(g.shape, "drag");
+  assert.strictEqual(g.discardedByOldRule, true);
+});
+
+caseRun("judgeTapGesture: 按住跟随不再被整条丢弃", function () {
+  const touch = { x: 60, y: 60, startX: 60, startY: 60, startT: 0, moved: 2 };
+  const g = judgeTapGesture(touch, { x: 61, y: 61 }, 620);
+  assert.strictEqual(g.heldMs, 620);
+  assert.strictEqual(g.shape, "hold");
+  assert.strictEqual(g.discardedByOldRule, true, "旧规则会丢弃这一次");
+  assert.strictEqual(g.x, 60, "丢弃改成计入后，位置仍取按下那一刻");
+});
+
+caseRun("judgeTapGesture: 正常短按不算作被挽回的手势", function () {
+  const g = judgeTapGesture({ x: 20, y: 30, moved: 0 }, { x: 21, y: 31 }, 120);
+  assert.strictEqual(g.shape, "tap");
+  assert.strictEqual(g.discardedByOldRule, false);
+});
+
+caseRun("judgeTapGesture: 阈值可覆盖，缺省参数不抛错", function () {
+  const loose = judgeTapGesture(
+    { x: 0, y: 0, moved: 0 },
+    { x: 50, y: 0 },
+    100,
+    { moveLimit: 80, timeLimit: 400 }
+  );
+  assert.strictEqual(loose.shape, "tap", "50px 在放宽后的阈值内应算正常点击");
+
+  const broken = judgeTapGesture(null, null, NaN);
+  assert.strictEqual(broken.x, 0);
+  assert.strictEqual(broken.heldMs, 0);
+  assert.strictEqual(broken.discardedByOldRule, false);
 });
 
 console.log("\n" + passed + " checks passed");
