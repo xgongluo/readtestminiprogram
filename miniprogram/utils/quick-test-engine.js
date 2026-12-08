@@ -207,6 +207,45 @@ function buildSession(difficulty, rng) {
   };
 }
 
+// 把题目计划折叠成「按模块分组的站点」：同一 moduleIndex 的多道题共用一个
+// 站点，count 记录该模块的题量（页面上标 ×N）。currentIndex 是当前正在
+// 作答的题目下标；传 items.length 表示整场已结束（全部站点完成）。
+// 进度装置的四处构造点都调用本函数，不要再各自推导，否则多题模块会错位。
+function buildStations(items, currentIndex) {
+  const list = items || [];
+  const stations = [];
+
+  list.forEach(function (item, index) {
+    const last = stations[stations.length - 1];
+    if (!last || last.moduleIndex !== item.moduleIndex) {
+      stations.push({
+        id: item.type,
+        moduleIndex: item.moduleIndex,
+        title: item.title,
+        short: item.short,
+        count: 0,
+        firstIndex: index,
+        lastIndex: index,
+        state: "pending",
+      });
+    }
+    const station = stations[stations.length - 1];
+    station.count += 1;
+    station.lastIndex = index;
+  });
+
+  const at = typeof currentIndex === "number" ? currentIndex : 0;
+  stations.forEach(function (station) {
+    if (at >= list.length || at > station.lastIndex) {
+      station.state = "done";
+    } else if (at >= station.firstIndex) {
+      station.state = "current";
+    }
+  });
+
+  return stations;
+}
+
 // ---------------- 评分 ----------------
 
 function rateAtMost(value, good, fair) {
@@ -411,6 +450,7 @@ module.exports = {
   CELL_GAP,
   RATING_TEXT,
   buildSession,
+  buildStations,
   describeItem,
   buildQuickResult,
 };

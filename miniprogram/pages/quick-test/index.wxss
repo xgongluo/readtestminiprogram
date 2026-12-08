@@ -69,32 +69,78 @@
   padding: 24rpx 4rpx 4rpx;
 }
 
-.progress {
+/* ---------- 顶部进度：按模块分组的 6 站路径 ----------
+   几何化路线：虚线 + 圆点。完成站实心打勾，当前站用深琥珀信号色，
+   未到站空心。多题模块在站点旁标 ×N。不要加脚印、纹理或卡通。 */
+.route {
   display: flex;
   flex: 1;
   align-items: center;
   margin-right: 16rpx;
 }
 
-.progress-dot {
+.route-link {
   flex: 1;
-  height: 8rpx;
-  margin-right: 6rpx;
-  border-radius: 999rpx;
-  background: var(--companion-line);
-  transition: background-color 0.2s ease;
+  height: 0;
+  margin: 0 3rpx;
+  border-top: 3rpx dashed var(--companion-line);
 }
 
-.progress-dot:last-child {
-  margin-right: 0;
+.route-link-done {
+  border-top: 3rpx solid var(--companion-tint-line);
 }
 
-.progress-done {
-  background: var(--companion-tint-line);
+.route-stop {
+  display: flex;
+  align-items: center;
 }
 
-.progress-current {
+.route-node {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26rpx;
+  height: 26rpx;
+  box-sizing: border-box;
+  border: 3rpx solid var(--companion-line);
+  border-radius: 50%;
+  background: var(--companion-surface);
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.route-stop-done .route-node {
+  border-color: var(--companion-primary);
   background: var(--companion-primary);
+}
+
+/* 当前站：--companion-signal 只用于这里（以及之后的倒计时「开始」） */
+.route-stop-current .route-node {
+  width: 32rpx;
+  height: 32rpx;
+  border: 4rpx solid var(--companion-signal);
+  background: var(--companion-surface);
+}
+
+.route-stop-current .route-node::after {
+  content: "";
+  width: 10rpx;
+  height: 10rpx;
+  border-radius: 50%;
+  background: var(--companion-signal);
+}
+
+.route-tick {
+  font-size: 17rpx;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--companion-on-primary);
+}
+
+.route-count {
+  margin-left: 4rpx;
+  font-size: 18rpx;
+  line-height: 1;
+  color: var(--companion-faint);
 }
 
 .topbar-level {

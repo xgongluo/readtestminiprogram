@@ -6,6 +6,7 @@
 const assert = require("assert");
 const path = require("path");
 const {
+  MODULES,
   QUESTION_COUNT,
   findDifficulty,
 } = require("../miniprogram/utils/quick-test-config");
@@ -201,7 +202,19 @@ async function main() {
   page.onLoad({ level: "D1" });
   assert.strictEqual(page.data.difficulty.id, "D1");
   assert.strictEqual(page.data.itemTotal, QUESTION_COUNT);
-  assert.strictEqual(page.data.progress.length, QUESTION_COUNT);
+  const route = page.data.route;
+  assert.strictEqual(route.length, MODULES.length, "进度应为按模块分组的站点");
+  assert.deepStrictEqual(
+    route.map(function (station) {
+      return station.count;
+    }),
+    MODULES.map(function (module) {
+      return module.questions || 1;
+    }),
+    "站点应记录模块题量"
+  );
+  assert.strictEqual(route[0].state, "current");
+  assert.strictEqual(route[1].state, "pending");
 
   page.onReady();
   page.clearCountdown();
@@ -284,6 +297,15 @@ async function main() {
   // 倒序 / 镜像数字：连续 3 题
   for (let q = 0; q < 3; q++) {
     page.startItem(3 + q);
+    if (q === 0) {
+      assert.deepStrictEqual(
+        page.data.route.map(function (station) {
+          return station.state;
+        }),
+        ["done", "done", "done", "current", "pending", "pending"],
+        "前三站完成，镜像数字站为当前站"
+      );
+    }
     assert.strictEqual(page.data.item.type, "digit-mirror");
     assert.strictEqual(page.data.item.questionIndex, q);
     assert.strictEqual(page.data.item.questionTotal, 3);
@@ -339,6 +361,12 @@ async function main() {
   assert.strictEqual(report.mode, "quick-test");
   assert.strictEqual(report.total, QUESTION_COUNT);
   assert.strictEqual(report.items.length, QUESTION_COUNT);
+  assert.ok(
+    page.data.route.every(function (station) {
+      return station.state === "done";
+    }),
+    "全部完成后所有站点应为完成态"
+  );
   assert.strictEqual(report.correctCount, 9);
   assert.strictEqual(report.choiceTotal, 9);
   assert.strictEqual(report.difficultyId, "D1");

@@ -1,6 +1,6 @@
 // pages/quick-test/index.js
-// 普通模式：按 quick-test-config 的模块列表连续作答，每个模块 1 题。
-// 题目顺序与模块列表一致，完成一题后自动进入下一题，最后汇总到结果页。
+// 普通模式：按 quick-test-config 的模块列表连续作答，每个模块的题量由
+// 模块列表决定，完成一题后自动进入下一题，最后汇总到结果页。
 // 题量、进度与提示文案都从模块列表计算，新增模块后无需改题量。
 // 出题与评分在 utils/quick-test-engine.js 中，本页只负责流程与作答交互。
 
@@ -12,6 +12,7 @@ const {
 } = require("../../utils/quick-test-config");
 const {
   buildSession,
+  buildStations,
   buildQuickResult,
   describeItem,
 } = require("../../utils/quick-test-engine");
@@ -175,7 +176,7 @@ Page({
       questionIndex: 0,
       questionTotal: 1,
     },
-    progress: [],
+    route: [],
     countdown: COUNTDOWN_START,
     feedback: { tone: "", title: "", text: "" },
 
@@ -249,14 +250,10 @@ Page({
     this._figureCssW = 0;
     this._figureCssH = 0;
 
-    const progress = this._session.items.map(function (item, index) {
-      return { id: item.type, state: index === 0 ? "current" : "pending" };
-    });
-
     this.setData({
       difficulty: { id: difficulty.id, name: difficulty.name },
       itemTotal: this._session.items.length,
-      progress: progress,
+      route: buildStations(this._session.items, 0),
       countdown: COUNTDOWN_START,
       track: emptyTrack(trackW, trackH),
       figure: emptyFigure(figureW, figureH),
@@ -371,15 +368,11 @@ Page({
     this._figureCtx = null;
     this._figureCanvasReady = false;
 
-    const progress = this._session.items.map(function (item, index) {
-      return { id: item.type, state: index === 0 ? "current" : "pending" };
-    });
-
     this.setData(
       {
         phase: "ready",
         itemIndex: 0,
-        progress: progress,
+        route: buildStations(this._session.items, 0),
         countdown: COUNTDOWN_START,
         feedback: { tone: "", title: "", text: "" },
         grid: emptyGrid(),
@@ -421,12 +414,7 @@ Page({
     this._completed = false;
     this._itemStartedAt = Date.now();
 
-    const progress = this._session.items.map(function (current, i) {
-      let state = "pending";
-      if (i < index) state = "done";
-      else if (i === index) state = "current";
-      return { id: current.type, state: state };
-    });
+    const route = buildStations(this._session.items, index);
 
     this.setData(
       {
@@ -439,7 +427,7 @@ Page({
           questionIndex: item.questionIndex,
           questionTotal: item.questionTotal,
         },
-        progress: progress,
+        route: route,
         feedback: { tone: "", title: "", text: "" },
       },
       () => {
@@ -471,16 +459,11 @@ Page({
 
     const index = this._itemIndex;
     const isLast = index >= this._session.items.length - 1;
-    const progress = this._session.items.map(function (item, i) {
-      let state = "pending";
-      if (i <= index) state = "done";
-      else if (i === index + 1) state = "current";
-      return { id: item.type, state: state };
-    });
+    const route = buildStations(this._session.items, index + 1);
 
     this.setData({
       phase: isLast ? "done" : "between",
-      progress: progress,
+      route: route,
       feedback: {
         tone: desc.correct === false ? "bad" : "good",
         title: isLast ? "全部完成" : "本题完成",

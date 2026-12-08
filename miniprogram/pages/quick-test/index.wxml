@@ -19,12 +19,19 @@
 
   <block wx:else>
     <view class="topbar">
-      <view class="progress">
-        <view
-          class="progress-dot progress-{{item.state}}"
-          wx:for="{{progress}}"
-          wx:key="id"
-        ></view>
+      <view class="route">
+        <block wx:for="{{route}}" wx:key="id">
+          <view
+            wx:if="{{index > 0}}"
+            class="route-link {{item.state === 'done' ? 'route-link-done' : ''}}"
+          ></view>
+          <view class="route-stop route-stop-{{item.state}}">
+            <view class="route-node">
+              <text class="route-tick" wx:if="{{item.state === 'done'}}">✓</text>
+            </view>
+            <text class="route-count" wx:if="{{item.count > 1}}">×{{item.count}}</text>
+          </view>
+        </block>
       </view>
       <text class="topbar-level">{{difficulty.name}}</text>
     </view>

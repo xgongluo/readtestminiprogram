@@ -13,6 +13,7 @@ const {
 } = require("../miniprogram/utils/quick-test-config");
 const {
   buildSession,
+  buildStations,
   describeItem,
   buildQuickResult,
 } = require("../miniprogram/utils/quick-test-engine");
@@ -186,6 +187,50 @@ caseRun("session: 舒尔特方格数字为 1..N 且不重复", function () {
       assert.strictEqual(values[i], i + 1);
     }
   });
+});
+
+caseRun("buildStations: 按模块折叠题目，站点三态随当前题推进", function () {
+  const difficulty = findDifficulty("D1");
+  const items = buildSession(difficulty, mulberry32(7)).items;
+
+  const start = buildStations(items, 0);
+  assert.strictEqual(start.length, MODULES.length, "站点数应等于模块数");
+  assert.deepStrictEqual(
+    start.map(function (station) {
+      return station.count;
+    }),
+    MODULES.map(function (module) {
+      return module.questions || 1;
+    }),
+    "站点应记录模块题量"
+  );
+  assert.strictEqual(start[0].state, "current");
+  assert.strictEqual(start[1].state, "pending");
+
+  // 第 4 题是镜像数字模块的第一题：前三站完成，该站当前
+  const mid = buildStations(items, 3);
+  assert.deepStrictEqual(
+    mid.map(function (station) {
+      return station.state;
+    }),
+    ["done", "done", "done", "current", "pending", "pending"]
+  );
+
+  // 模块内多题时，站点在最后一题完成前都保持当前态
+  const inModule = buildStations(items, 5);
+  assert.strictEqual(inModule[3].state, "current");
+  assert.strictEqual(inModule[4].state, "pending");
+
+  const tail = buildStations(items, items.length - 1);
+  assert.strictEqual(tail[tail.length - 1].state, "current");
+
+  const finished = buildStations(items, items.length);
+  assert.ok(
+    finished.every(function (station) {
+      return station.state === "done";
+    }),
+    "全部完成后所有站点应为完成态"
+  );
 });
 
 caseRun("session: 增强阅读数量与点击顺序正确", function () {
