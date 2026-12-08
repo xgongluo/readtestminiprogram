@@ -43,6 +43,7 @@ Page({
     this._flashTimer = null;
     this._countdownTimer = null;
     this._finished = false;
+    this._interrupted = false;
 
     if (options && options.level) {
       const idx = LEVELS.findIndex((item) => item.id === options.level);
@@ -53,9 +54,43 @@ Page({
   },
 
   onUnload() {
-    if (this._countdownTimer) clearInterval(this._countdownTimer);
+    this.clearCountdown();
     if (this._flashTimer) clearTimeout(this._flashTimer);
     wx.setKeepScreenOn({ keepScreenOn: false, fail() {} });
+  },
+
+  onHide() {
+    if (this._finished) return;
+    if (this.data.phase !== "ready" && this.data.phase !== "running") return;
+
+    // 中途切出会打断计时，本次作废
+    this._interrupted = true;
+    this._finished = true;
+    this.clearCountdown();
+    if (this._flashTimer) {
+      clearTimeout(this._flashTimer);
+      this._flashTimer = null;
+    }
+    wx.setKeepScreenOn({ keepScreenOn: false, fail() {} });
+  },
+
+  onShow() {
+    if (!this._interrupted) return;
+
+    this._interrupted = false;
+    this._finished = true;
+    this.rec = null;
+    this.setData({
+      phase: "intro",
+      cells: [],
+      total: 0,
+      expected: 1,
+      completed: 0,
+      wrongIdx: -1,
+      errorTip: "",
+      countdown: 3,
+    });
+    wx.showToast({ title: "本次已中断，请重新开始", icon: "none" });
   },
 
   onSelectLevel(e) {
@@ -66,7 +101,10 @@ Page({
 
   onStart() {
     this._finished = false;
+    this._interrupted = false;
     this.rec = null;
+    this._doneAt = {};
+    this._lastTapAt = 0;
     this.buildGrid();
     wx.setKeepScreenOn({ keepScreenOn: true, fail() {} });
     this.beginCountdown();
@@ -100,8 +138,15 @@ Page({
     });
   },
 
+  clearCountdown() {
+    if (this._countdownTimer) {
+      clearInterval(this._countdownTimer);
+      this._countdownTimer = null;
+    }
+  },
+
   beginCountdown() {
-    if (this._countdownTimer) clearInterval(this._countdownTimer);
+    this.clearCountdown();
     let n = 3;
     this.setData({ countdown: 3 });
     this._countdownTimer = setInterval(() => {
@@ -111,8 +156,7 @@ Page({
       } else if (n === 0) {
         this.setData({ countdown: "开始" });
       } else {
-        clearInterval(this._countdownTimer);
-        this._countdownTimer = null;
+        this.clearCountdown();
         this.beginRun();
       }
     }, 800);

@@ -901,6 +901,54 @@ async function runEnhancedTrial(env) {
   return report;
 }
 
+async function runSchulteInterrupt(env) {
+  const config = loadPageConfig(
+    path.join("miniprogram", "pages", "digit-read", "index.js")
+  );
+  const page = createPage(config);
+  const before = app.globalData.lastResult;
+
+  page.onLoad({});
+  page.onStart();
+  page.clearCountdown();
+  page.beginRun();
+  assert.strictEqual(page.data.phase, "running");
+  assert.strictEqual(page.data.total, page.data.level.rows * page.data.level.cols);
+
+  // 先点对一个数字，确认有进度后再切后台
+  const firstIdx = page.data.cells.findIndex(function (cell) {
+    return cell.v === 1;
+  });
+  page._lastTapAt = 0;
+  page.onCellTap({ currentTarget: { dataset: { idx: firstIdx } } });
+  assert.strictEqual(page.data.completed, 1);
+
+  page.onHide();
+  assert.strictEqual(page._interrupted, true);
+  page.onShow();
+  assert.strictEqual(page.data.phase, "intro");
+  assert.strictEqual(page.data.cells.length, 0);
+  assert.strictEqual(page.data.completed, 0);
+  assert.strictEqual(page._finished, true);
+  assert.strictEqual(page.rec, null);
+
+  const toast = env.toasts[env.toasts.length - 1];
+  assert.ok(toast && toast.title.indexOf("中断") >= 0, "应提示本次已中断");
+
+  // 作废后残留的点击不应再生成结果
+  page.onCellTap({ currentTarget: { dataset: { idx: firstIdx } } });
+  assert.strictEqual(page.data.completed, 0);
+  assert.strictEqual(app.globalData.lastResult, before);
+
+  // 重新开始应恢复正常
+  page.onStart();
+  assert.strictEqual(page._interrupted, false);
+  assert.strictEqual(page._finished, false);
+  assert.strictEqual(page.data.phase, "ready");
+  page.clearCountdown();
+  page.onUnload();
+}
+
 async function runEnhancedInterrupt(env) {
   const config = loadPageConfig(
     path.join("miniprogram", "pages", "digit-read-enhanced", "index.js")
@@ -1009,6 +1057,9 @@ async function main() {
 
   await runGlyphResult(glyphEnv, glyphReport);
   console.log("ok   glyph mirror result page");
+
+  await runSchulteInterrupt(createEnv("ios"));
+  console.log("ok   schulte interrupt");
 
   const enhancedEnv = createEnv("ios");
   const enhancedReport = await runEnhancedTrial(enhancedEnv);
