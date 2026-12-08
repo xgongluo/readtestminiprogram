@@ -1,5 +1,5 @@
 // pages/quick-result/index.js
-// 普通模式连续测试结果：展示 6 道题的逐题摘要与整体评级。
+// 普通模式连续测试结果：展示逐题摘要与整体评级。题量由 MODULES[].questions 决定。
 // 结果仅从 globalData 读取，不落库。
 
 Page({
@@ -8,6 +8,7 @@ Page({
     durationText: "—",
     correctText: "—",
     averageText: "—",
+    invalidText: "",
   },
 
   onLoad() {
@@ -28,7 +29,13 @@ Page({
         report.choiceTotal > 0
           ? report.correctCount + " / " + report.choiceTotal
           : "—",
-      averageText: report.score + " 分",
+      averageText: report.score != null ? report.score + " 分" : "无法计算",
+      invalidText:
+        report.invalidCount > 0
+          ? "有 " +
+            report.invalidCount +
+            " 题未记录到有效作答，未计入综合得分。请确认受试者理解题意后重测该模块。"
+          : "",
     });
   },
 

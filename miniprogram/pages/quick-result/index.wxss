@@ -172,6 +172,22 @@
   color: #c0392b;
 }
 
+/* 中性灰：invalid 不是一个等级，而是「这题没测到」，不能和「需关注」共用警示色 */
+.rating-invalid {
+  background: #f0f2f4;
+  color: #6b7280;
+}
+
+.invalid-note {
+  margin: 4rpx 0 12rpx;
+  padding: 16rpx 20rpx;
+  border-radius: 16rpx;
+  background: #f0f2f4;
+  color: #4b5563;
+  font-size: 26rpx;
+  line-height: 1.6;
+}
+
 .card-quiet {
   background: #f9fafb;
   box-shadow: none;

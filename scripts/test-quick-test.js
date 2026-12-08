@@ -456,6 +456,76 @@ caseRun("buildQuickResult: 选择题出错会拉低综合评级", function () {
   assert.strictEqual(report.items[3].correct, false);
 });
 
+caseRun("describeItem: 零有效点击判为未产生有效作答，不是需关注", function () {
+  const difficulty = findDifficulty("D2");
+  const desc = describeItem(
+    { type: "track-click", durationMs: 35000, data: { hits: 0, misses: 0 } },
+    difficulty
+  );
+  assert.strictEqual(desc.rating, "invalid");
+  assert.strictEqual(desc.ratingText, "未产生有效作答");
+  assert.strictEqual(desc.score, null);
+  assert.ok(desc.summary.indexOf("未记录到有效点击") >= 0);
+
+  // 「一次都没记录到」和「记录了但全脱靶」必须区分开
+  const allMiss = describeItem(
+    { type: "track-click", durationMs: 35000, data: { hits: 0, misses: 6 } },
+    difficulty
+  );
+  assert.strictEqual(allMiss.rating, "risk");
+});
+
+caseRun("buildQuickResult: invalid 不参与综合评级与得分", function () {
+  const difficulty = findDifficulty("D1");
+  const results = [
+    {
+      type: "digit-read",
+      title: "舒尔特方格",
+      durationMs: 12000,
+      data: { totalTime: 12000, perCell: 500, errorCount: 0 },
+    },
+    {
+      type: "track-click",
+      title: "动态数字追踪",
+      durationMs: 35000,
+      data: { hits: 0, misses: 0 },
+    },
+    {
+      type: "digit-mirror",
+      title: "倒序与镜像数字",
+      durationMs: 1200,
+      data: { correct: true, rtMs: 1200 },
+    },
+  ];
+
+  const report = buildQuickResult(results, difficulty, {
+    startedAt: 0,
+    finishedAt: 60000,
+  });
+  assert.strictEqual(report.total, 3);
+  assert.strictEqual(report.invalidCount, 1);
+  assert.strictEqual(report.overall, "good", "无效题不应把综合评级拖成需关注");
+  assert.strictEqual(report.score, 100);
+});
+
+caseRun("buildQuickResult: 全部无效时不给分数", function () {
+  const report = buildQuickResult(
+    [
+      {
+        type: "track-click",
+        title: "动态数字追踪",
+        durationMs: 0,
+        data: { hits: 0, misses: 0 },
+      },
+    ],
+    findDifficulty("D1"),
+    { startedAt: 0, finishedAt: 1000 }
+  );
+  assert.strictEqual(report.score, null);
+  assert.strictEqual(report.overall, "invalid");
+  assert.strictEqual(report.overallText, "未产生有效作答");
+});
+
 if (!process.exitCode) {
   console.log("\n" + passed + " cases passed");
 }

@@ -27,7 +27,8 @@
 
   <view class="card">
     <view class="card-title">各题表现</view>
-    <view class="item-row" wx:for="{{report.items}}" wx:key="type">
+    <view class="invalid-note" wx:if="{{invalidText}}">{{invalidText}}</view>
+    <view class="item-row" wx:for="{{report.items}}" wx:key="index">
       <text class="item-no">{{item.index}}</text>
       <view class="item-main">
         <text class="item-name">{{item.title}}{{item.questionLabel}}</text>

@@ -1,6 +1,6 @@
 // utils/quick-test-engine.js
 // 普通模式「连续测试」的纯函数层：按 quick-test-config.js 中的模块列表，
-// 每个模块生成 1 道题，并把作答结果汇总为可展示的连续测试报告。
+// 按 MODULES[].questions 为每个模块生成相应题量的题目，并把作答结果汇总为可展示的连续测试报告。
 // 模块数量由配置决定，新增模块时这里会自动计算，无需改题量。
 // 出题与统计都可直接在 Node 中测试。
 
@@ -14,9 +14,17 @@ const { LEVELS: TRACK_LEVELS } = require("./track-config");
 const GRID_WIDTH = 702; // rpx，与舒尔特方格页一致
 const CELL_GAP = 10; // rpx
 
-const RATING_TEXT = { good: "良好", fair: "一般", risk: "需关注" };
-const RATING_SCORE = { good: 100, fair: 72, risk: 45 };
-const SEVERITY = { good: 0, fair: 1, risk: 2 };
+// invalid 表示「这道题没有记录到可评定的作答」。
+// 它不参与综合评级、不计入得分平均——没测到不等于测出差结果。
+const RATING_TEXT = {
+  good: "良好",
+  fair: "一般",
+  risk: "需关注",
+  invalid: "未产生有效作答",
+};
+const RATING_SCORE = { good: 100, fair: 72, risk: 45, invalid: null };
+const SEVERITY = { good: 0, fair: 1, risk: 2, invalid: -1 };
+const UNSCORED = "invalid";
 
 function toRandom(rng) {
   return typeof rng === "function" ? rng : Math.random;
@@ -271,18 +279,27 @@ function describeItem(result, difficulty) {
 
   if (result.type === "track-click") {
     const total = (data.hits || 0) + (data.misses || 0);
-    const missRate = total ? ((data.misses || 0) / total) * 100 : 100;
+    if (total === 0) {
+      // 一次有效点击都没有：这题没测出结果，不能当成「100% 脱靶」判需关注
+      return ratingBlock(
+        UNSCORED,
+        "未记录到有效点击 · 用时 " + fmtSec(result.durationMs),
+        null
+      );
+    }
+    const missRate = ((data.misses || 0) / total) * 100;
     const rating = rateAtMost(missRate, 5, 15);
-    return ratingBlock(
-      rating,
+    let summary =
       "命中 " +
-        (data.hits || 0) +
-        " 次 · 脱靶 " +
-        (data.misses || 0) +
-        " 次 · 用时 " +
-        fmtSec(result.durationMs),
-      null
-    );
+      (data.hits || 0) +
+      " 次 · 脱靶 " +
+      (data.misses || 0) +
+      " 次 · 用时 " +
+      fmtSec(result.durationMs);
+    if (data.interruptionCount > 0) {
+      summary += " · 中断 " + data.interruptionCount + " 次";
+    }
+    return ratingBlock(rating, summary, null);
   }
 
   if (
@@ -341,13 +358,21 @@ function buildQuickResult(results, difficulty, meta) {
     };
   });
 
-  const overall = list.length
+  // 未产生有效作答的题目不参与综合评级，也不拉低得分平均值
+  const scored = items.filter(function (item) {
+    return item.rating !== UNSCORED;
+  });
+  const invalidCount = items.length - scored.length;
+
+  const overall = scored.length
     ? worstLevel(
-        items.map(function (item) {
+        scored.map(function (item) {
           return item.rating;
         })
       )
-    : "risk";
+    : items.length
+      ? UNSCORED
+      : "risk";
   const choiceItems = items.filter(function (item) {
     return item.correct != null;
   });
@@ -362,15 +387,18 @@ function buildQuickResult(results, difficulty, meta) {
       return item.correct;
     }).length,
     choiceTotal: choiceItems.length,
+    invalidCount: invalidCount,
     overall: overall,
     overallText: RATING_TEXT[overall],
-    score: Math.round(
-      average(
-        items.map(function (item) {
-          return item.score;
-        })
-      )
-    ),
+    score: scored.length
+      ? Math.round(
+          average(
+            scored.map(function (item) {
+              return item.score;
+            })
+          )
+        )
+      : null,
     durationMs:
       startedAt != null ? Math.max(0, finishedAt - startedAt) : null,
     startedAt: startedAt,
