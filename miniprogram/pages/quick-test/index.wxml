@@ -11,7 +11,7 @@
   <block wx:elif="{{phase === 'aborted'}}">
     <view class="aborted-wrap">
       <view class="aborted-title">测试已中断</view>
-      <view class="aborted-text">连续测试需要按顺序完成 6 道题。已中断的作答不会生成结果。</view>
+      <view class="aborted-text">连续测试需要按顺序完成 {{itemTotal}} 道题。已中断的作答不会生成结果。</view>
       <button class="btn-primary" bindtap="onRestart">重新开始</button>
       <button class="btn-ghost aborted-home" bindtap="onBackHome">返回首页</button>
     </view>

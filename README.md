@@ -71,7 +71,7 @@ node scripts/test-figure-mirror.js  # 镜像图形出题、错误分类与统计
 node scripts/test-glyph-mirror.js   # 镜像数字/字母匹配出题、候选构造与统计纯函数
 node scripts/test-digit-read-enhanced.js  # 数字顺序阅读出题、排版与统计纯函数
 node scripts/test-quick-test.js  # 连续测试出题、单题评分与结果汇总纯函数
-node scripts/smoke-pages.js   # 追踪页、倒序/镜像页、镜像图形页、字形匹配页、数字顺序阅读页与结果页冒烟测试
+node scripts/smoke-pages.js   # 追踪页、倒序/镜像页、镜像图形页、字形匹配页、舒尔特方格页、数字顺序阅读页与结果页冒烟测试
 node scripts/smoke-quick-test.js  # 连续测试全流程、结果页与普通/专业模式入口冒烟测试
 ```
 
