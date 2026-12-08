@@ -82,6 +82,16 @@ function glyphFontFor(count) {
   return count > 4 ? 74 : 92;
 }
 
+// 演示变体：倒序 / 镜像模块各只演示自己的题型；字符匹配按本题指令演示。
+function demoVariantFor(item) {
+  if (!item) return "";
+  if (item.type === "digit-mirror") return item.moduleMode || "";
+  if (item.type === "glyph-mirror" && item.data && item.data.trial) {
+    return item.data.trial.instruction || "";
+  }
+  return "";
+}
+
 function emptyGrid() {
   return {
     cells: [],
@@ -179,6 +189,7 @@ Page({
       questionTotal: 1,
     },
     demoType: "",
+    demoVariant: "",
     route: [],
     countdown: COUNTDOWN_START,
     feedback: { tone: "", title: "", text: "" },
@@ -390,7 +401,8 @@ Page({
         phase: "ready",
         itemIndex: 0,
         demoType: "",
-        route: buildStations(this._session.items, 0),
+        demoVariant: "",
+        route: this.routeFor(0),
         countdown: COUNTDOWN_START,
         feedback: { tone: "", title: "", text: "" },
         grid: emptyGrid(),
@@ -657,6 +669,7 @@ Page({
           questionTotal: item.questionTotal,
         },
         demoType: showDemo ? item.type : "",
+        demoVariant: showDemo ? demoVariantFor(item) : "",
         route: route,
         feedback: { tone: "", title: "", text: "" },
       },

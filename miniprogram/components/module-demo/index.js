@@ -10,7 +10,12 @@
 // 绘制全部委托给 utils/module-demo.js 的纯函数，组件只负责 canvas、
 // 动画循环和按钮。
 
-const { DURATION_MS, tipFor, drawFrame } = require("../../utils/module-demo");
+const {
+  DURATION_MS,
+  tipFor,
+  durationFor,
+  drawFrame,
+} = require("../../utils/module-demo");
 
 Component({
   options: {
@@ -143,6 +148,7 @@ Component({
       this.stop();
       this._running = true;
       this._startedAt = null;
+      this._duration = durationFor(this.data.type, this.data.variant);
       this.setData({ done: false });
 
       this.paint(0);
@@ -151,8 +157,8 @@ Component({
         if (!self._running) return;
         if (self._startedAt === null) self._startedAt = ts;
         const elapsed = Math.max(0, ts - self._startedAt);
-        self.paint(Math.min(DURATION_MS, elapsed));
-        if (elapsed < DURATION_MS) {
+        self.paint(Math.min(self._duration, elapsed));
+        if (elapsed < self._duration) {
           self._raf = canvas.requestAnimationFrame(step);
         }
       };
@@ -162,14 +168,14 @@ Component({
       this._timer = setTimeout(function () {
         self._timer = null;
         self.finish();
-      }, DURATION_MS);
+      }, this._duration);
     },
 
     finish() {
       if (this.data.done) return;
       this._running = false;
       this.stopRaf();
-      this.paint(DURATION_MS);
+      this.paint(this._duration || DURATION_MS);
       this.setData({ done: true });
     },
 
@@ -213,6 +219,12 @@ Component({
     onStartTap() {
       if (!this.data.done) return;
       this.triggerEvent("start");
+    },
+
+    // 没看清可以再放一遍；重播同样不计时
+    onReplayTap() {
+      if (!this.data.done) return;
+      this.play();
     },
   },
 });

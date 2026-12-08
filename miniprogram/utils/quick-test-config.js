@@ -42,10 +42,19 @@ const MODULES = [
   },
   {
     type: "digit-mirror",
-    title: "倒序与镜像数字",
-    short: "镜像数字",
+    mode: "reverse",
+    title: "倒序数字",
+    short: "倒序",
     questions: 3,
-    summary: "判断倒序或左右镜像数字串的正确读法",
+    summary: "把倒着排列的数字串按正常顺序读出来",
+  },
+  {
+    type: "digit-mirror",
+    mode: "mirror",
+    title: "镜像数字",
+    short: "镜像",
+    questions: 3,
+    summary: "把左右镜像的数字串在心里翻回来再读",
   },
   {
     type: "figure-mirror",

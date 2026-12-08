@@ -66,3 +66,11 @@
 .demo-start:active {
   background: var(--companion-primary-strong, #256a5b);
 }
+
+.demo-replay {
+  margin-top: 8rpx;
+  padding: 12rpx;
+  text-align: center;
+  font-size: 24rpx;
+  color: var(--companion-muted, #6b7280);
+}

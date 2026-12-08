@@ -320,7 +320,7 @@ async function main() {
   assert.strictEqual(Object.keys(page._resultsMap).length, 3);
   page.clearFeedbackTimer();
 
-  // 倒序 / 镜像数字：连续 3 题
+  // 倒序数字：连续 3 题（独立模块，只出倒序题）
   for (let q = 0; q < 3; q++) {
     page.startItem(3 + q);
     if (q === 0) {
@@ -328,12 +328,13 @@ async function main() {
         page.data.route.map(function (station) {
           return station.state;
         }),
-        ["done", "done", "done", "current", "pending", "pending"],
-        "前三站完成，镜像数字站为当前站"
+        ["done", "done", "done", "current", "pending", "pending", "pending"],
+        "前三站完成，倒序数字站为当前站"
       );
       // 多题模块只在第 1 题前演示，后续题直接进入作答
       assert.strictEqual(page.data.phase, "demo");
       assert.strictEqual(page.data.demoType, "digit-mirror");
+      assert.strictEqual(page.data.demoVariant, "reverse");
       assert.strictEqual(page._mirrorShownAt, null, "演示期间不应开始计时");
       page.onDemoStart();
       assert.strictEqual(page.data.phase, "running");
@@ -341,8 +342,10 @@ async function main() {
       assert.strictEqual(page.data.phase, "running", "同模块后续题不再演示");
     }
     assert.strictEqual(page.data.item.type, "digit-mirror");
+    assert.strictEqual(page.data.item.title, "倒序数字");
     assert.strictEqual(page.data.item.questionIndex, q);
     assert.strictEqual(page.data.item.questionTotal, 3);
+    assert.strictEqual(page.data.mirror.trial.mode, "reverse");
     assert.strictEqual(page.data.mirror.options.length, 4);
     page._lastTapAt = 0;
     page.onMirrorOptionTap({
@@ -354,9 +357,42 @@ async function main() {
     page.clearFeedbackTimer();
   }
 
-  // 镜像图形判断：连续 3 题
+  // 镜像数字：连续 3 题（另一个独立模块，只出镜像题）
   for (let q = 0; q < 3; q++) {
     page.startItem(6 + q);
+    if (q === 0) {
+      assert.deepStrictEqual(
+        page.data.route.map(function (station) {
+          return station.state;
+        }),
+        ["done", "done", "done", "done", "current", "pending", "pending"],
+        "倒序站完成，镜像数字站为当前站"
+      );
+      assert.strictEqual(page.data.phase, "demo");
+      assert.strictEqual(page.data.demoType, "digit-mirror");
+      assert.strictEqual(page.data.demoVariant, "mirror");
+      page.onDemoStart();
+    } else {
+      assert.strictEqual(page.data.phase, "running", "同模块后续题不再演示");
+    }
+    assert.strictEqual(page.data.item.type, "digit-mirror");
+    assert.strictEqual(page.data.item.title, "镜像数字");
+    assert.strictEqual(page.data.item.questionIndex, q);
+    assert.strictEqual(page.data.item.questionTotal, 3);
+    assert.strictEqual(page.data.mirror.trial.mode, "mirror");
+    page._lastTapAt = 0;
+    page.onMirrorOptionTap({
+      currentTarget: { dataset: { idx: page.data.mirror.correctIndex } },
+    });
+    await sleep(700);
+    assert.strictEqual(Object.keys(page._resultsMap).length, 7 + q);
+    assert.strictEqual(page._resultsMap[6 + q].data.correct, true);
+    page.clearFeedbackTimer();
+  }
+
+  // 镜像图形判断：连续 3 题
+  for (let q = 0; q < 3; q++) {
+    page.startItem(9 + q);
     assert.strictEqual(page.data.item.type, "figure-mirror");
     assert.strictEqual(page.data.item.questionIndex, q);
     if (q === 0) {
@@ -376,20 +412,21 @@ async function main() {
       },
     });
     await sleep(700);
-    assert.strictEqual(Object.keys(page._resultsMap).length, 7 + q);
-    assert.strictEqual(page._resultsMap[6 + q].data.correct, true);
+    assert.strictEqual(Object.keys(page._resultsMap).length, 10 + q);
+    assert.strictEqual(page._resultsMap[9 + q].data.correct, true);
     page.clearFeedbackTimer();
   }
 
   // 镜像字符匹配：连续 3 题，最后一题完成后汇总
   for (let q = 0; q < 3; q++) {
-    page.startItem(9 + q);
+    page.startItem(12 + q);
     assert.strictEqual(page.data.item.type, "glyph-mirror");
     assert.strictEqual(page.data.item.questionIndex, q);
     assert.strictEqual(page.data.item.questionTotal, 3);
     if (q === 0) {
       assert.strictEqual(page.data.phase, "demo");
       assert.strictEqual(page.data.demoType, "glyph-mirror");
+      assert.ok(page.data.demoVariant === "same" || page.data.demoVariant === "mirror");
       assert.strictEqual(page._glyphShownAt, null, "演示期间不应开始计时");
       page.onDemoStart();
     } else {
@@ -401,7 +438,7 @@ async function main() {
     });
     await sleep(q === 2 ? 1500 : 700);
     if (q < 2) {
-      assert.strictEqual(Object.keys(page._resultsMap).length, 10 + q);
+      assert.strictEqual(Object.keys(page._resultsMap).length, 13 + q);
       page.clearFeedbackTimer();
     }
   }
@@ -417,8 +454,8 @@ async function main() {
     }),
     "全部完成后所有站点应为完成态"
   );
-  assert.strictEqual(report.correctCount, 9);
-  assert.strictEqual(report.choiceTotal, 9);
+  assert.strictEqual(report.correctCount, 12);
+  assert.strictEqual(report.choiceTotal, 12);
   assert.strictEqual(report.difficultyId, "D1");
   assert.ok(report.durationMs >= 0);
   assert.ok(report.overallText);
@@ -567,7 +604,7 @@ async function main() {
   resultPage.onLoad();
   assert.strictEqual(resultPage.data.report.mode, "quick-test");
   assert.ok(resultPage.data.durationText.indexOf(".") > 0);
-  assert.strictEqual(resultPage.data.correctText, "9 / 9");
+  assert.strictEqual(resultPage.data.correctText, "12 / 12");
   assert.strictEqual(resultPage.data.doneText, QUESTION_COUNT + " / " + QUESTION_COUNT);
   assert.strictEqual(resultPage.data.report.items.length, QUESTION_COUNT);
 

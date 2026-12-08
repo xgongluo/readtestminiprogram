@@ -99,8 +99,11 @@ function buildTrackItem(config) {
   return { level: level };
 }
 
-function buildMirrorItem(config, rng) {
-  const mode = pickOne(["reverse", "mirror"], rng);
+function buildMirrorItem(config, rng, module) {
+  // 倒序 / 镜像是两个独立模块，题型由模块配置固定；
+  // 未配置 mode 的旧调用（如直接测试）仍随机抽一种。
+  const mode =
+    module && module.mode ? module.mode : pickOne(["reverse", "mirror"], rng);
   return {
     trial: buildMirrorTrial(config.digits, mode, rng, 0),
   };
@@ -159,8 +162,8 @@ const ITEM_BUILDERS = {
   "track-click": function (difficulty) {
     return buildTrackItem(difficulty.track);
   },
-  "digit-mirror": function (difficulty, rng) {
-    return buildMirrorItem(difficulty.mirror, rng);
+  "digit-mirror": function (difficulty, rng, module) {
+    return buildMirrorItem(difficulty.mirror, rng, module);
   },
   "figure-mirror": function (difficulty, rng) {
     return buildFigureItem(difficulty.figure, rng);
@@ -185,13 +188,15 @@ function buildSession(difficulty, rng) {
 
     const total = module.questions || 1;
     for (let questionIndex = 0; questionIndex < total; questionIndex++) {
-      const data = builder(difficulty, random);
+      const data = builder(difficulty, random, module);
       items.push({
         index: items.length,
         moduleIndex: moduleIndex,
         type: module.type,
         title: module.title,
         short: module.short,
+        // 模块级题型（倒序 / 镜像）；其他模块为 null
+        moduleMode: module.mode || null,
         questionIndex: questionIndex,
         questionTotal: total,
         cue: cueFor(module.type, data),
@@ -219,7 +224,8 @@ function buildStations(items, currentIndex) {
     const last = stations[stations.length - 1];
     if (!last || last.moduleIndex !== item.moduleIndex) {
       stations.push({
-        id: item.type,
+        // 同一题型可能拆成多个模块（倒序 / 镜像），站点 id 必须唯一
+        id: item.type + ":" + item.moduleIndex,
         moduleIndex: item.moduleIndex,
         title: item.title,
         short: item.short,

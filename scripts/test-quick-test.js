@@ -61,13 +61,23 @@ MODULES.forEach(function (module) {
 caseRun("config: 四档难度与模块列表", function () {
   assert.strictEqual(DIFFICULTIES.length, 4);
   assert.ok(MODULES.length > 0);
-  assert.deepStrictEqual(
-    MODULES.map(function (module) {
-      return module.type;
-    }),
-    EXPECTED_TYPES.filter(function (type, index) {
-      return EXPECTED_TYPES.indexOf(type) === index;
-    })
+  // 倒序 / 镜像是同一题型的两个模块，模块键由 type + mode 唯一确定
+  const moduleKeys = MODULES.map(function (module) {
+    return module.type + ":" + (module.mode || "-");
+  });
+  assert.deepStrictEqual(moduleKeys, [
+    "digit-read:-",
+    "digit-read-enhanced:-",
+    "track-click:-",
+    "digit-mirror:reverse",
+    "digit-mirror:mirror",
+    "figure-mirror:-",
+    "glyph-mirror:-",
+  ]);
+  assert.strictEqual(
+    new Set(moduleKeys).size,
+    moduleKeys.length,
+    "模块键应唯一"
   );
   assert.strictEqual(findDifficulty("D3").name, "进阶");
   assert.strictEqual(findDifficulty("missing"), null);
@@ -78,11 +88,11 @@ caseRun("config: 四档难度与模块列表", function () {
     "总题量应等于各模块题量之和"
   );
   assert.deepStrictEqual(
-    MODULES.slice(-3).map(function (module) {
+    MODULES.slice(-4).map(function (module) {
       return module.questions;
     }),
-    [3, 3, 3],
-    "后三个模块各 3 题"
+    [3, 3, 3, 3],
+    "倒序 / 镜像 / 图形 / 字符四个判断题模块各 3 题"
   );
 });
 
@@ -207,19 +217,25 @@ caseRun("buildStations: 按模块折叠题目，站点三态随当前题推进",
   assert.strictEqual(start[0].state, "current");
   assert.strictEqual(start[1].state, "pending");
 
-  // 第 4 题是镜像数字模块的第一题：前三站完成，该站当前
+  // 第 4 题是倒序数字模块的第一题：前三站完成，该站当前
   const mid = buildStations(items, 3);
   assert.deepStrictEqual(
     mid.map(function (station) {
       return station.state;
     }),
-    ["done", "done", "done", "current", "pending", "pending"]
+    ["done", "done", "done", "current", "pending", "pending", "pending"]
   );
 
   // 模块内多题时，站点在最后一题完成前都保持当前态
   const inModule = buildStations(items, 5);
   assert.strictEqual(inModule[3].state, "current");
   assert.strictEqual(inModule[4].state, "pending");
+
+  // 第 7 题进入镜像数字模块：倒序站完成，镜像站当前
+  const nextModule = buildStations(items, 6);
+  assert.strictEqual(nextModule[3].state, "done");
+  assert.strictEqual(nextModule[4].state, "current");
+  assert.strictEqual(nextModule[5].state, "pending");
 
   const tail = buildStations(items, items.length - 1);
   assert.strictEqual(tail[tail.length - 1].state, "current");
@@ -287,9 +303,26 @@ caseRun("session: 三类判断题都有唯一正确项", function () {
       const mirrorItems = byType("digit-mirror");
       const figureItems = byType("figure-mirror");
       const glyphItems = byType("glyph-mirror");
-      assert.strictEqual(mirrorItems.length, 3);
+      assert.strictEqual(mirrorItems.length, 6);
       assert.strictEqual(figureItems.length, 3);
       assert.strictEqual(glyphItems.length, 3);
+
+      // 倒序 / 镜像各占一个模块、各 3 题，题型由模块固定
+      const reverseItems = mirrorItems.filter(function (item) {
+        return item.data.trial.mode === "reverse";
+      });
+      const mirroredItems = mirrorItems.filter(function (item) {
+        return item.data.trial.mode === "mirror";
+      });
+      assert.strictEqual(reverseItems.length, 3);
+      assert.strictEqual(mirroredItems.length, 3);
+      mirrorItems.forEach(function (item) {
+        assert.strictEqual(
+          item.data.trial.mode,
+          MODULES[item.moduleIndex].mode,
+          "模块内题型应固定"
+        );
+      });
 
       mirrorItems.forEach(function (item) {
         const mirror = item.data.trial;

@@ -15,5 +15,8 @@
   <view class="demo-tip">{{tip}}</view>
 
   <view class="demo-wait" wx:if="{{!done}}">演示中…</view>
-  <button class="demo-start" wx:else bindtap="onStartTap">{{startText}}</button>
+  <block wx:else>
+    <button class="demo-start" bindtap="onStartTap">{{startText}}</button>
+    <view class="demo-replay" bindtap="onReplayTap">再看一遍演示</view>
+  </block>
 </view>

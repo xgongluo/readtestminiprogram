@@ -377,14 +377,23 @@ function drawMirrorScene(ctx, width, height, local, demo) {
   }
 }
 
-function drawMirror(ctx, width, height, t) {
-  // 前半段演示「倒序」，后半段演示「镜像」，两种题型都让孩子看见
-  const firstHalf = t < 1500;
+function drawMirror(ctx, width, height, t, variant) {
+  // 拆成两个模块后，quick-test 每段演示只讲一种题型（3 秒）；
+  // 专业模式仍是混合页，两幕各 3 秒（总 6 秒），看得清再开始。
+  if (variant === "reverse") {
+    drawMirrorScene(ctx, width, height, t, MIRROR_REVERSE_DEMO);
+    return;
+  }
+  if (variant === "mirror") {
+    drawMirrorScene(ctx, width, height, t, MIRROR_MIRROR_DEMO);
+    return;
+  }
+  const firstHalf = t < DURATION_MS;
   drawMirrorScene(
     ctx,
     width,
     height,
-    firstHalf ? t : t - 1500,
+    firstHalf ? t : t - DURATION_MS,
     firstHalf ? MIRROR_REVERSE_DEMO : MIRROR_MIRROR_DEMO
   );
 }
@@ -545,6 +554,12 @@ function drawFallback(ctx, width, height) {
   centerText(ctx, "看一遍演示", width / 2, height / 2);
 }
 
+// 演示时长：单一题型 3 秒；倒序 + 镜像的混合演示要两幕，共 6 秒。
+function durationFor(type, variant) {
+  if (type === "digit-mirror" && !variant) return DURATION_MS * 2;
+  return DURATION_MS;
+}
+
 /**
  * 画演示动画的某一帧。
  * @param {object} ctx 2d context
@@ -556,7 +571,8 @@ function drawFallback(ctx, width, height) {
  */
 function drawFrame(ctx, type, width, height, elapsed, variant) {
   if (!ctx || !width || !height) return;
-  const t = clamp(Number(elapsed) || 0, 0, DURATION_MS);
+  const duration = durationFor(type, variant);
+  const t = clamp(Number(elapsed) || 0, 0, duration);
 
   ctx.save();
   ctx.clearRect(0, 0, width, height);
@@ -568,7 +584,8 @@ function drawFrame(ctx, type, width, height, elapsed, variant) {
   else if (type === "digit-read-enhanced")
     drawDigitReadEnhanced(ctx, width, height, t);
   else if (type === "track-click") drawTrack(ctx, width, height, t);
-  else if (type === "digit-mirror") drawMirror(ctx, width, height, t);
+  else if (type === "digit-mirror")
+    drawMirror(ctx, width, height, t, variant);
   else if (type === "figure-mirror") drawFigure(ctx, width, height, t);
   else if (type === "glyph-mirror")
     drawGlyph(ctx, width, height, t, variant);
@@ -582,5 +599,6 @@ module.exports = {
   TYPES,
   TIPS,
   tipFor,
+  durationFor,
   drawFrame,
 };
