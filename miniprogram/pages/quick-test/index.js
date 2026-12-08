@@ -165,7 +165,9 @@ function emptyGlyph() {
 
 Page({
   data: {
-    phase: "ready", // ready | running | between | done | aborted
+    // demo：每个模块第 1 题前的 3 秒规则演示。演示期间不呈现刺激、
+    // 不启动任何作答计时；用户点「开始」后才进入 running。
+    phase: "ready", // ready | demo | running | between | done | aborted
     difficulty: { id: "", name: "" },
     itemIndex: 0,
     itemTotal: QUESTION_COUNT,
@@ -176,6 +178,7 @@ Page({
       questionIndex: 0,
       questionTotal: 1,
     },
+    demoType: "",
     route: [],
     countdown: COUNTDOWN_START,
     feedback: { tone: "", title: "", text: "" },
@@ -212,12 +215,19 @@ Page({
     this._figureStageH = figureH;
 
     this._session = buildSession(difficulty);
-    this._results = [];
+    this._resultsMap = {};
     this._itemIndex = 0;
     this._completed = false;
     this._finishedSession = false;
     this._interrupted = false;
     this._sessionStartedAt = 0;
+    // 规则演示、跳关确认等等待时间不计入整场用时：_pausedMs 在这些时刻累加，
+    // 汇总结果时从 durationMs 中扣掉（单题计时本来就从刺激呈现后起算）。
+    this._pausedMs = 0;
+    this._demoStartedAt = 0;
+    this._modalStartedAt = 0;
+    this._jumpResume = null;
+    this._demoEnabled = true;
 
     this._countdownTimer = null;
     this._feedbackTimer = null;
@@ -253,7 +263,7 @@ Page({
     this.setData({
       difficulty: { id: difficulty.id, name: difficulty.name },
       itemTotal: this._session.items.length,
-      route: buildStations(this._session.items, 0),
+      route: this.routeFor(0),
       countdown: COUNTDOWN_START,
       track: emptyTrack(trackW, trackH),
       figure: emptyFigure(figureW, figureH),
@@ -273,6 +283,7 @@ Page({
     if (this.data.phase === "aborted") return;
     if (
       this.data.phase !== "ready" &&
+      this.data.phase !== "demo" &&
       this.data.phase !== "running" &&
       this.data.phase !== "between"
     ) {
@@ -304,6 +315,8 @@ Page({
     this.stopTrackLoop();
     this.clearCountdown();
     this.clearFeedbackTimer();
+    this._jumpResume = null;
+    this._modalStartedAt = 0;
     if (this._flashTimer) {
       clearTimeout(this._flashTimer);
       this._flashTimer = null;
@@ -355,12 +368,16 @@ Page({
 
     this.teardown();
     this._session = buildSession(this._difficulty);
-    this._results = [];
+    this._resultsMap = {};
     this._itemIndex = 0;
     this._completed = false;
     this._finishedSession = false;
     this._interrupted = false;
     this._sessionStartedAt = 0;
+    this._pausedMs = 0;
+    this._demoStartedAt = 0;
+    this._modalStartedAt = 0;
+    this._jumpResume = null;
     this._trackCanvas = null;
     this._trackCtx = null;
     this._trackCanvasReady = false;
@@ -372,6 +389,7 @@ Page({
       {
         phase: "ready",
         itemIndex: 0,
+        demoType: "",
         route: buildStations(this._session.items, 0),
         countdown: COUNTDOWN_START,
         feedback: { tone: "", title: "", text: "" },
@@ -391,6 +409,213 @@ Page({
 
   onBackHome() {
     wx.reLaunch({ url: "/pages/index/index" });
+  },
+
+  // ---------------- 进度站点与跳关 ----------------
+
+  // buildStations 只按位置推导 done / current / pending；被跳关绕过的模块
+  // 位置已过但没有任何作答，标成 skipped，避免进度条虚报「已完成」。
+  routeFor(index) {
+    const stations = buildStations(this._session.items, index);
+    for (let i = 0; i < stations.length; i++) {
+      const station = stations[i];
+      if (station.state !== "done") continue;
+      if (!this.moduleHasResults(station.moduleIndex)) {
+        station.state = "skipped";
+      } else if (!this.moduleComplete(station.moduleIndex)) {
+        // 模块只做了部分题就被跳走：既不是「已完成」也不是「未作答」
+        station.state = "partial";
+      }
+    }
+    return stations;
+  },
+
+  moduleHasResults(moduleIndex) {
+    const items = this._session.items;
+    const keys = Object.keys(this._resultsMap);
+    for (let i = 0; i < keys.length; i++) {
+      const item = items[Number(keys[i])];
+      if (item && item.moduleIndex === moduleIndex) return true;
+    }
+    return false;
+  },
+
+  moduleComplete(moduleIndex) {
+    const items = this._session.items;
+    for (let i = 0; i < items.length; i++) {
+      if (items[i].moduleIndex === moduleIndex && !this._resultsMap[i]) {
+        return false;
+      }
+    }
+    return true;
+  },
+
+  // 点击进度站点跳到某个模块的第 1 题。
+  // 向前跳：中间没做过的题在结果里如实记为「未作答」；
+  // 向后跳 / 重做已有结果的模块：该模块及之后的结果清除后重做。
+  onStationTap(e) {
+    const phase = this.data.phase;
+    if (phase !== "demo" && phase !== "running" && phase !== "between") {
+      return;
+    }
+
+    const index = Number(e.currentTarget.dataset.index);
+    const station = this.data.route[index];
+    if (!station) return;
+
+    const currentItem = this._session.items[this._itemIndex];
+    const currentModule = currentItem ? currentItem.moduleIndex : 0;
+
+    if (
+      station.moduleIndex === currentModule &&
+      !this.moduleComplete(currentModule)
+    ) {
+      wx.showToast({ title: "当前就是这一关", icon: "none" });
+      return;
+    }
+
+    const redo =
+      station.moduleIndex <= currentModule ||
+      this.moduleHasResults(station.moduleIndex);
+
+    // 打开确认框前先冻结当前题：弹窗期间计时与自动跳题不能继续跑，
+    // 否则「答案照收」或「自动进入下一题」会发生在用户还在犹豫的时候。
+    this._jumpResume = null;
+    if (phase === "between") {
+      this.clearFeedbackTimer();
+      this._jumpResume = { type: "next" };
+    } else if (phase === "running") {
+      this.clearFeedbackTimer();
+      this.stopTrackLoop();
+      this._jumpResume = { type: "restart" };
+    }
+
+    const self = this;
+    this._modalStartedAt = Date.now();
+    wx.showModal({
+      title: "跳到这一关？",
+      content: this.jumpPrompt(station, currentModule, redo),
+      confirmText: "跳过去",
+      cancelText: "取消",
+      success: function (res) {
+        self.addPausedSinceModal();
+        if (res && res.confirm) {
+          self._jumpResume = null;
+          self.jumpToModule(station);
+          return;
+        }
+        self.resumeAfterJumpCancel();
+      },
+      fail: function () {
+        self.addPausedSinceModal();
+        self.resumeAfterJumpCancel();
+      },
+    });
+  },
+
+  // 取消跳关：恢复弹窗前冻结的流程。
+  // 题间取消 → 进入下一题；作答中取消 → 本题从头重新计分（旧的部分作答作废）。
+  resumeAfterJumpCancel() {
+    const resume = this._jumpResume;
+    this._jumpResume = null;
+    if (!resume || this._interrupted || this._finishedSession) return;
+
+    if (resume.type === "next") {
+      const next = this._itemIndex + 1;
+      if (next < this._session.items.length) this.startItem(next);
+      return;
+    }
+    this.restartCurrentItem();
+  },
+
+  restartCurrentItem() {
+    if (this._finishedSession) return;
+    const item = this._session.items[this._itemIndex];
+    if (!item) return;
+    this._completed = false;
+    this.setData(
+      {
+        phase: "running",
+        feedback: { tone: "", title: "", text: "" },
+      },
+      () => {
+        this.beginItem(item);
+      }
+    );
+  },
+
+  addPausedSinceModal() {
+    if (!this._modalStartedAt) return;
+    this._pausedMs += Math.max(0, Date.now() - this._modalStartedAt);
+    this._modalStartedAt = 0;
+  },
+
+  jumpPrompt(station, currentModule, redo) {
+    const parts = ["跳到「" + station.title + "」？"];
+    if (redo) {
+      parts.push("这一关及之后的结果会清除，从本关第 1 题重新开始。");
+    } else {
+      let skipped = 0;
+      for (let i = 0; i < this._session.items.length; i++) {
+        const item = this._session.items[i];
+        if (
+          item.moduleIndex > currentModule &&
+          item.moduleIndex < station.moduleIndex &&
+          !this._resultsMap[i]
+        ) {
+          skipped += 1;
+        }
+      }
+      if (skipped > 0) {
+        parts.push("中间 " + skipped + " 道题会记为「未作答」。");
+      }
+      if (!this.moduleComplete(currentModule)) {
+        parts.push("当前这一关没做完的题也会记为「未作答」。");
+      }
+    }
+    if (this.data.phase === "running") {
+      parts.push("当前这道题的作答不会计入结果；取消会从本题开头重新计时。");
+    }
+    return parts.join("");
+  },
+
+  jumpToModule(station) {
+    if (!station) return;
+    this._jumpResume = null;
+    this._modalStartedAt = 0;
+
+    // 丢弃正在进行的计时与反馈：当前题（若有）作废，不写入结果
+    this.clearFeedbackTimer();
+    if (this._flashTimer) {
+      clearTimeout(this._flashTimer);
+      this._flashTimer = null;
+    }
+    if (this._trackTipTimer) {
+      clearTimeout(this._trackTipTimer);
+      this._trackTipTimer = null;
+    }
+    this.stopTrackLoop();
+    this._trackStopped = true;
+    this._track = null;
+
+    // 该模块及之后的结果全部作废；被绕过的中间题不写入结果，汇总时
+    // 按「未作答」补齐，所以结果页的题号与整场题量始终一致。
+    const items = this._session.items;
+    const keys = Object.keys(this._resultsMap);
+    for (let i = 0; i < keys.length; i++) {
+      const idx = Number(keys[i]);
+      const item = items[idx];
+      if (!item || item.moduleIndex >= station.moduleIndex) {
+        delete this._resultsMap[idx];
+      }
+    }
+
+    if (this._demoStartedAt) {
+      this._pausedMs += Math.max(0, Date.now() - this._demoStartedAt);
+      this._demoStartedAt = 0;
+    }
+
+    this.startItem(station.firstIndex);
   },
 
   // ---------------- 流程 ----------------
@@ -414,11 +639,15 @@ Page({
     this._completed = false;
     this._itemStartedAt = Date.now();
 
-    const route = buildStations(this._session.items, index);
+    const route = this.routeFor(index);
+    // 每个模块的第 1 题前先播一遍规则演示（多题模块只在第 1 题前播）。
+    // 演示本身不计时；用户点「开始」（onDemoStart）后才 beginItem，
+    // 各题的 startedAt / _shownAt 都在 beginItem 之后才写入。
+    const showDemo = item.questionIndex === 0 && this._demoEnabled !== false;
 
     this.setData(
       {
-        phase: "running",
+        phase: showDemo ? "demo" : "running",
         itemIndex: index,
         item: {
           type: item.type,
@@ -427,13 +656,34 @@ Page({
           questionIndex: item.questionIndex,
           questionTotal: item.questionTotal,
         },
+        demoType: showDemo ? item.type : "",
         route: route,
         feedback: { tone: "", title: "", text: "" },
       },
       () => {
+        if (showDemo) {
+          this._demoStartedAt = Date.now();
+          return;
+        }
         this.beginItem(item);
       }
     );
+  },
+
+  // 演示结束、用户点「开始」后进入真实作答。计时从这一刻的 beginItem 起算。
+  onDemoStart() {
+    if (this.data.phase !== "demo") return;
+
+    if (this._demoStartedAt) {
+      this._pausedMs += Math.max(0, Date.now() - this._demoStartedAt);
+      this._demoStartedAt = 0;
+    }
+
+    const item = this._session.items[this._itemIndex];
+    if (!item) return;
+    this.setData({ phase: "running" }, () => {
+      this.beginItem(item);
+    });
   },
 
   beginItem(item) {
@@ -455,11 +705,12 @@ Page({
     result.questionIndex = this.data.item.questionIndex;
     result.questionTotal = this.data.item.questionTotal;
     const desc = describeItem(result, this._difficulty);
-    this._results.push(result);
+    // 按题目下标记账：跳关后仍能精确知道哪些题做过、哪些题被绕过
+    this._resultsMap[this._itemIndex] = result;
 
     const index = this._itemIndex;
     const isLast = index >= this._session.items.length - 1;
-    const route = buildStations(this._session.items, index + 1);
+    const route = this.routeFor(index + 1);
 
     this.setData({
       phase: isLast ? "done" : "between",
@@ -490,9 +741,27 @@ Page({
     this.clearFeedbackTimer();
     wx.setKeepScreenOn({ keepScreenOn: false, fail() {} });
 
-    const report = buildQuickResult(this._results, this._difficulty, {
+    // 跳关可能留下没做过的题：按题目顺序补齐「未作答」占位，
+  // 让结果页的题号与「共 N 题」始终对应整场测试，而不是只对应做过的题。
+    const ordered = this._session.items.map((item, index) => {
+      const result = this._resultsMap[index];
+      if (result) return result;
+      return {
+        type: item.type,
+        title: item.title,
+        questionIndex: item.questionIndex,
+        questionTotal: item.questionTotal,
+        durationMs: null,
+        skipped: true,
+        data: {},
+      };
+    });
+
+    const report = buildQuickResult(ordered, this._difficulty, {
       startedAt: this._sessionStartedAt || this._itemStartedAt || Date.now(),
       finishedAt: Date.now(),
+      // 规则演示、跳关确认等等待不算用时
+      pausedMs: this._pausedMs || 0,
     });
 
     getApp().globalData.lastResult = report;

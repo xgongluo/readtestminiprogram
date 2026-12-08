@@ -1,3 +1,6 @@
 {
-  "navigationBarTitleText": "跟住移动数字"
+  "navigationBarTitleText": "跟住移动数字",
+  "usingComponents": {
+    "module-demo": "/components/module-demo/index"
+  }
 }

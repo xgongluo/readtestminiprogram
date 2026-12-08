@@ -443,6 +443,95 @@ caseRun("buildQuickResult: 全对为良好且得分 100", function () {
   assert.strictEqual(report.items[0].index, 1);
 });
 
+caseRun("describeItem: 跳关未作答与无效作答分开标记", function () {
+  const difficulty = findDifficulty("D2");
+  const desc = describeItem(
+    {
+      type: "glyph-mirror",
+      title: "镜像字符匹配",
+      skipped: true,
+      durationMs: null,
+      data: {},
+    },
+    difficulty
+  );
+  assert.strictEqual(desc.rating, "invalid");
+  assert.strictEqual(desc.ratingText, "未作答");
+  assert.strictEqual(desc.score, null);
+  assert.strictEqual(desc.correct, null);
+  assert.ok(desc.summary.indexOf("未作答") >= 0);
+});
+
+caseRun("buildQuickResult: 跳关的题如实计数且不参与评级", function () {
+  const difficulty = findDifficulty("D2");
+  const results = [
+    {
+      type: "digit-read",
+      title: "舒尔特方格",
+      durationMs: 12000,
+      data: { totalTime: 12000, perCell: 500, errorCount: 0 },
+    },
+    {
+      type: "digit-mirror",
+      title: "倒序与镜像数字",
+      questionIndex: 0,
+      questionTotal: 3,
+      skipped: true,
+      durationMs: null,
+      data: {},
+    },
+    {
+      type: "digit-mirror",
+      title: "倒序与镜像数字",
+      questionIndex: 1,
+      questionTotal: 3,
+      skipped: true,
+      durationMs: null,
+      data: {},
+    },
+    {
+      type: "digit-mirror",
+      title: "倒序与镜像数字",
+      questionIndex: 2,
+      questionTotal: 3,
+      skipped: true,
+      durationMs: null,
+      data: {},
+    },
+  ];
+
+  const report = buildQuickResult(results, difficulty, {
+    startedAt: 1000,
+    finishedAt: 41000,
+  });
+  assert.strictEqual(report.total, 4);
+  assert.strictEqual(report.skippedCount, 3);
+  assert.strictEqual(report.completedCount, 1);
+  assert.strictEqual(report.invalidCount, 0, "跳关不应计入 invalid");
+  assert.strictEqual(report.items[1].skipped, true);
+  assert.strictEqual(report.items[1].ratingText, "未作答");
+  // 只有真正做过的题参与综合评级
+  assert.strictEqual(report.overall, "good");
+});
+
+caseRun("buildQuickResult: 演示等待不计入整场用时", function () {
+  const difficulty = findDifficulty("D2");
+  const report = buildQuickResult([], difficulty, {
+    startedAt: 1000,
+    finishedAt: 41000,
+    pausedMs: 12000,
+  });
+  assert.strictEqual(report.durationMs, 28000, "演示等待应从整场用时中扣除");
+
+  // 防御：扣除量大于总时长时不出现负时长
+  const clamped = buildQuickResult([], difficulty, {
+    startedAt: 1000,
+    finishedAt: 6000,
+    pausedMs: 9000,
+  });
+  assert.strictEqual(clamped.durationMs, 0);
+});
+
 caseRun("buildQuickResult: 选择题出错会拉低综合评级", function () {
   const difficulty = findDifficulty("D2");
   const results = [

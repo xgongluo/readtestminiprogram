@@ -5,21 +5,7 @@
       <view class="hero-title">舒尔特方格</view>
     </view>
 
-    <view class="card">
-      <view class="card-title">任务规则</view>
-      <view class="rule">
-        <text class="rule-no">1</text>
-        <text class="rule-text">数字位置随机打乱，按 1、2、3… 的顺序依次点击。</text>
-      </view>
-      <view class="rule">
-        <text class="rule-no">2</text>
-        <text class="rule-text">点对后格子变绿，自动进入下一个数字；点错不会前进。</text>
-      </view>
-      <view class="rule">
-        <text class="rule-no">3</text>
-        <text class="rule-text">尽量又快又准，视线尽量少来回移动。</text>
-      </view>
-    </view>
+    <module-demo type="digit-read" start-text="开始评估" bindstart="onStart"></module-demo>
 
     <view class="card">
       <view class="card-title">选择难度</view>
@@ -42,7 +28,6 @@
       <view class="note-text">完成时间 · 点击间隔 · 跳读次数 · 回视次数 · 错误位置</view>
     </view>
 
-    <button class="btn-primary" bindtap="onStart">开始评估</button>
     <view class="foot-note">本模块结果仅在本次查看，不保存到云端</view>
   </block>
 

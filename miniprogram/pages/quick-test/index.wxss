@@ -93,6 +93,9 @@
 .route-stop {
   display: flex;
   align-items: center;
+  /* 扩大站点点击热区（负外边距抵消，不改变进度条布局） */
+  padding: 24rpx 12rpx;
+  margin: -24rpx -12rpx;
 }
 
 .route-node {
@@ -111,6 +114,29 @@
 .route-stop-done .route-node {
   border-color: var(--companion-primary);
   background: var(--companion-primary);
+}
+
+/* 被跳关绕过的模块：位置已过但没有作答，用虚线空心节点区别于「已完成」 */
+.route-stop-skipped .route-node {
+  border-style: dashed;
+  border-color: var(--companion-faint);
+  background: var(--companion-surface);
+}
+
+/* 模块只做了部分题就被跳走：暖色虚线，既不是完成也不是未作答 */
+.route-stop-partial .route-node {
+  border-style: dashed;
+  border-color: var(--companion-signal);
+  background: var(--companion-surface);
+}
+
+.route-hint {
+  display: block;
+  margin: 0 0 6rpx;
+  text-align: right;
+  font-size: 20rpx;
+  line-height: 1.4;
+  color: var(--companion-faint);
 }
 
 /* 当前站：--companion-signal 只用于这里（以及之后的倒计时「开始」） */

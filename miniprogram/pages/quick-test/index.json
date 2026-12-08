@@ -1,3 +1,6 @@
 {
-  "navigationBarTitleText": "连续测试"
+  "navigationBarTitleText": "连续测试",
+  "usingComponents": {
+    "module-demo": "/components/module-demo/index"
+  }
 }

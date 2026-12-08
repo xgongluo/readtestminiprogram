@@ -5,25 +5,7 @@
       <view class="hero-title">数字顺序阅读</view>
     </view>
 
-    <view class="card">
-      <view class="card-title">任务规则</view>
-      <view class="rule">
-        <text class="rule-no">1</text>
-        <text class="rule-text">数字随机分布在等大的方格中，只按数值大小点读。</text>
-      </view>
-      <view class="rule">
-        <text class="rule-no">2</text>
-        <text class="rule-text">每次点出「还没点过的最小数字」，直到点完最大的。</text>
-      </view>
-      <view class="rule">
-        <text class="rule-no">3</text>
-        <text class="rule-text">点对后数字变绿；点到更大的算跳读、更小的算回读，都不前进。</text>
-      </view>
-      <view class="rule">
-        <text class="rule-no">4</text>
-        <text class="rule-text">尽量又快又准，减少跳读与回读。</text>
-      </view>
-    </view>
+    <module-demo type="digit-read-enhanced" start-text="开始评估" bindstart="onStart"></module-demo>
 
     <view class="card">
       <view class="card-title">选择难度</view>
@@ -57,7 +39,6 @@
       <view class="note-text">总用时 · 阅读速度 · 每个数字平均用时 · 点读间隔 · 跳读 / 回读次数 · 阅读准确性</view>
     </view>
 
-    <button class="btn-primary" bindtap="onStart">开始评估</button>
     <view class="foot-note">本模块结果仅在本次查看，不保存到云端</view>
   </block>
 

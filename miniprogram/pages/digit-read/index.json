@@ -1,3 +1,6 @@
 {
-  "navigationBarTitleText": "舒尔特方格"
+  "navigationBarTitleText": "舒尔特方格",
+  "usingComponents": {
+    "module-demo": "/components/module-demo/index"
+  }
 }

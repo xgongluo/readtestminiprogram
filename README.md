@@ -22,7 +22,7 @@ miniprogram/            小程序前端
   app.js                云开发初始化、全局数据
   app.json              页面注册、全局窗口样式
   pages/index/           普通模式首页（选择难度 + 连续测试入口）
-  pages/quick-test/     连续测试页（模块内可配置多题，总题量自动计算）
+  pages/quick-test/     连续测试页（模块内可配置多题；进度站点可点击跳关，未作答题如实标记）
   pages/quick-result/   连续测试结果（逐题摘要 + 综合评级）
   pages/premium/        专业模式首页（逐模块入口）
   pages/digit-read/     舒尔特方格（按 1、2、3… 顺序点击）评估模块
@@ -50,7 +50,9 @@ miniprogram/            小程序前端
   utils/figure-draw.js  镜像图形的 canvas 绘制（面板、变换与归一化坐标）
   utils/glyph-mirror-config.js 镜像数字/字母匹配关卡、字符池、指令与文案
   utils/glyph-mirror-engine.js 镜像数字/字母匹配出题、候选构造、错误分类与结果统计
-  components/           自定义组件
+  utils/module-demo.js 规则演示的 3 秒自播放动画（固定示例数据，不泄露真实题目）
+  components/
+    module-demo/        规则演示组件（canvas 播放 + 播完后出示「开始」按钮）
 cloudfunctions/         云函数
   quickstartFunctions/  云函数示例（当前业务未使用）
 scripts/                本地纯函数自测与页面冒烟测试（不参与小程序打包）
@@ -71,6 +73,7 @@ node scripts/test-figure-mirror.js  # 镜像图形出题、错误分类与统计
 node scripts/test-glyph-mirror.js   # 镜像数字/字母匹配出题、候选构造与统计纯函数
 node scripts/test-digit-read-enhanced.js  # 数字顺序阅读出题、排版与统计纯函数
 node scripts/test-quick-test.js  # 连续测试出题、单题评分与结果汇总纯函数
+node scripts/test-module-demo.js  # 规则演示的六种动画、确定性与时长纯函数
 node scripts/smoke-pages.js   # 追踪页、倒序/镜像页、镜像图形页、字形匹配页、舒尔特方格页、数字顺序阅读页与结果页冒烟测试
 node scripts/smoke-quick-test.js  # 连续测试全流程、结果页与普通/专业模式入口冒烟测试
 ```

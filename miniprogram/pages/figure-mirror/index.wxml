@@ -5,21 +5,7 @@
       <view class="hero-title">判断左右镜像</view>
     </view>
 
-    <view class="card">
-      <view class="card-title">任务规则</view>
-      <view class="rule">
-        <text class="rule-no">1</text>
-        <text class="rule-text">左侧图形是参照，只判断右侧是否为它的左右镜像。</text>
-      </view>
-      <view class="rule">
-        <text class="rule-no">2</text>
-        <text class="rule-text">每题只作答一次，点击后自动进入下一题。</text>
-      </view>
-      <view class="rule">
-        <text class="rule-no">3</text>
-        <text class="rule-text">图形没有文字提示，请依据轮廓与朝向判断，不要旋转手机。</text>
-      </view>
-    </view>
+    <module-demo type="figure-mirror" start-text="开始评估" bindstart="onStart"></module-demo>
 
     <view class="card">
       <view class="card-title">选择难度</view>
@@ -57,7 +43,6 @@
       <view class="note-text">正确率 · 平均 / 中位反应时 · 左右混淆率 · 镜像误判率 · 错误类型 · 分类正确率</view>
     </view>
 
-    <button class="btn-primary" bindtap="onStart">开始评估</button>
     <view class="foot-note">本模块结果仅在本次查看，不保存到云端</view>
   </block>
 

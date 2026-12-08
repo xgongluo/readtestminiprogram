@@ -1,5 +1,7 @@
 {
   "navigationBarTitleText": "判断左右镜像",
-  "usingComponents": {},
+  "usingComponents": {
+    "module-demo": "/components/module-demo/index"
+  },
   "disableScroll": false
 }

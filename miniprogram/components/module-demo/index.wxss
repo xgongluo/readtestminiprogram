@@ -1,0 +1,68 @@
+/* components/module-demo/index.wxss */
+.demo-card {
+  margin-top: 24rpx;
+  padding: 24rpx;
+  background: var(--companion-surface, #ffffff);
+  border-radius: 24rpx;
+  box-shadow: 0 4rpx 24rpx rgba(22, 33, 30, 0.04);
+}
+
+.demo-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16rpx;
+}
+
+.demo-title {
+  font-size: 30rpx;
+  font-weight: 700;
+  color: var(--companion-ink, #16211e);
+}
+
+.demo-badge {
+  padding: 4rpx 16rpx;
+  border-radius: 999rpx;
+  background: var(--companion-warm-tint, #fdf3e1);
+  color: var(--companion-warm-ink, #b7791f);
+  font-size: 22rpx;
+  font-weight: 600;
+}
+
+.demo-canvas {
+  display: block;
+  width: 100%;
+  border-radius: 16rpx;
+}
+
+.demo-tip {
+  margin-top: 18rpx;
+  text-align: center;
+  font-size: 30rpx;
+  font-weight: 600;
+  color: var(--companion-body, #1f2329);
+  line-height: 1.5;
+}
+
+.demo-wait {
+  margin-top: 14rpx;
+  text-align: center;
+  font-size: 24rpx;
+  color: var(--companion-faint, #9aa1a9);
+}
+
+.demo-start {
+  margin-top: 20rpx;
+  height: 96rpx;
+  line-height: 96rpx;
+  border-radius: 48rpx;
+  background: var(--companion-primary, #2e7d6b);
+  color: var(--companion-on-primary, #ffffff);
+  font-size: 32rpx;
+  font-weight: 600;
+  text-align: center;
+}
+
+.demo-start:active {
+  background: var(--companion-primary-strong, #256a5b);
+}

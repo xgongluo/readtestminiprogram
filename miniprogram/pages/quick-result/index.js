@@ -8,6 +8,7 @@ Page({
     durationText: "—",
     correctText: "—",
     averageText: "—",
+    doneText: "—",
     invalidText: "",
   },
 
@@ -17,6 +18,24 @@ Page({
     if (!report || report.mode !== "quick-test") {
       wx.redirectTo({ url: "/pages/index/index" });
       return;
+    }
+
+    // 「有作答但没测到」和「跳关没做」分开说明，两类都不计入综合得分
+    const invalidCount = report.invalidCount || 0;
+    const skippedCount = report.skippedCount || 0;
+    let invalidText = "";
+    if (invalidCount > 0) {
+      invalidText +=
+        "有 " +
+        invalidCount +
+        " 题未记录到有效作答，未计入综合得分。请确认受试者理解题意后重测该模块。";
+    }
+    if (skippedCount > 0) {
+      invalidText +=
+        (invalidText ? " " : "") +
+        "有 " +
+        skippedCount +
+        " 题未作答（跳过的模块），未计入综合得分。";
     }
 
     this.setData({
@@ -30,12 +49,13 @@ Page({
           ? report.correctCount + " / " + report.choiceTotal
           : "—",
       averageText: report.score != null ? report.score + " 分" : "无法计算",
-      invalidText:
-        report.invalidCount > 0
-          ? "有 " +
-            report.invalidCount +
-            " 题未记录到有效作答，未计入综合得分。请确认受试者理解题意后重测该模块。"
-          : "",
+      doneText:
+        (report.completedCount != null
+          ? report.completedCount
+          : report.total) +
+        " / " +
+        report.total,
+      invalidText: invalidText,
     });
   },
 

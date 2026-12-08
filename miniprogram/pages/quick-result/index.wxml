@@ -20,7 +20,7 @@
       <view class="stat-label">综合得分</view>
     </view>
     <view class="stat">
-      <view class="stat-value">{{report.total}} / {{report.total}}</view>
+      <view class="stat-value">{{doneText}}</view>
       <view class="stat-label">完成题数</view>
     </view>
   </view>

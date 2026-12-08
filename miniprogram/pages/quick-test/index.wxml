@@ -25,7 +25,7 @@
             wx:if="{{index > 0}}"
             class="route-link {{item.state === 'done' ? 'route-link-done' : ''}}"
           ></view>
-          <view class="route-stop route-stop-{{item.state}}">
+          <view class="route-stop route-stop-{{item.state}}" data-index="{{index}}" bindtap="onStationTap" aria-role="button" aria-label="跳到{{item.title}}">
             <view class="route-node">
               <text class="route-tick" wx:if="{{item.state === 'done'}}">✓</text>
             </view>
@@ -36,12 +36,20 @@
       <text class="topbar-level">{{difficulty.name}}</text>
     </view>
 
+    <text class="route-hint">点圆点可跳到某一关</text>
+
     <view class="item-head">
       <text class="item-index">第 {{itemIndex + 1}} / {{itemTotal}} 题</text>
       <text class="item-title">{{item.title}}</text>
       <text class="item-sub" wx:if="{{item.questionTotal > 1}}">{{item.questionIndex + 1}} / {{item.questionTotal}}</text>
     </view>
 
+    <!-- 模块入口的 3 秒规则演示：演示结束后由孩子点「开始」才呈现刺激 -->
+    <block wx:if="{{phase === 'demo'}}">
+      <module-demo type="{{demoType}}" bindstart="onDemoStart"></module-demo>
+    </block>
+
+    <block wx:else>
     <view class="task-cue-wrap">
       <text class="task-cue">{{item.cue}}</text>
     </view>
@@ -220,6 +228,7 @@
       </view>
 
       <view class="feedback {{glyph.feedbackTone === 'good' ? 'feedback-good' : ''}} {{glyph.feedbackTone === 'bad' ? 'feedback-bad' : ''}}">{{glyph.feedbackText}}</view>
+    </block>
     </block>
   </block>
 

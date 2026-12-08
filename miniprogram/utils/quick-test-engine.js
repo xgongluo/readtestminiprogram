@@ -285,6 +285,18 @@ function ratingBlock(rating, summary, correct) {
 function describeItem(result, difficulty) {
   const data = result.data || {};
 
+  // 跳关时未作答的题：必须如实标成「未作答」，不能默认成完成或需关注。
+  // 它和「有作答但没测到」（invalid）是两种不同的缺失。
+  if (result.skipped) {
+    return {
+      rating: UNSCORED,
+      ratingText: "未作答",
+      score: null,
+      summary: "跳过，未作答",
+      correct: null,
+    };
+  }
+
   if (result.type === "digit-read") {
     const speed = rateAtMost(data.perCell, 1000, 1800);
     const accuracy = rateAtMost(data.errorCount, 0, 2);
@@ -373,6 +385,8 @@ function buildQuickResult(results, difficulty, meta) {
   const info = meta || {};
   const finishedAt = info.finishedAt || Date.now();
   const startedAt = info.startedAt || null;
+  // 演示 / 等待时间不计入整场用时（单题计时由页面在刺激呈现后才开始）
+  const pausedMs = Math.max(0, info.pausedMs || 0);
 
   const items = list.map(function (result, index) {
     const desc = describeItem(result, difficulty);
@@ -389,6 +403,7 @@ function buildQuickResult(results, difficulty, meta) {
           ? " · 第 " + (questionIndex + 1) + " / " + questionTotal + " 题"
           : "",
       durationMs: result.durationMs == null ? null : result.durationMs,
+      skipped: !!result.skipped,
       rating: desc.rating,
       ratingText: desc.ratingText,
       score: desc.score,
@@ -401,7 +416,13 @@ function buildQuickResult(results, difficulty, meta) {
   const scored = items.filter(function (item) {
     return item.rating !== UNSCORED;
   });
-  const invalidCount = items.length - scored.length;
+  // 跳关留下的「未作答」与「有作答但没测到」分开计数：
+  // 前者是没做，后者是做了但记录无效，结果页的说明不同。
+  const skippedCount = items.filter(function (item) {
+    return item.skipped;
+  }).length;
+  const invalidCount = items.length - scored.length - skippedCount;
+  const completedCount = items.length - skippedCount;
 
   const overall = scored.length
     ? worstLevel(
@@ -427,6 +448,8 @@ function buildQuickResult(results, difficulty, meta) {
     }).length,
     choiceTotal: choiceItems.length,
     invalidCount: invalidCount,
+    skippedCount: skippedCount,
+    completedCount: completedCount,
     overall: overall,
     overallText: RATING_TEXT[overall],
     score: scored.length
@@ -439,7 +462,7 @@ function buildQuickResult(results, difficulty, meta) {
         )
       : null,
     durationMs:
-      startedAt != null ? Math.max(0, finishedAt - startedAt) : null,
+      startedAt != null ? Math.max(0, finishedAt - startedAt - pausedMs) : null,
     startedAt: startedAt,
     finishedAt: finishedAt,
   };

@@ -1,3 +1,6 @@
 {
-  "navigationBarTitleText": "数字顺序阅读"
+  "navigationBarTitleText": "数字顺序阅读",
+  "usingComponents": {
+    "module-demo": "/components/module-demo/index"
+  }
 }

@@ -1,0 +1,19 @@
+<!--components/module-demo/index.wxml-->
+<view class="demo-card">
+  <view class="demo-head">
+    <text class="demo-title">先看一遍怎么玩</text>
+    <text class="demo-badge">3 秒演示</text>
+  </view>
+
+  <canvas
+    type="2d"
+    id="demoCanvas"
+    class="demo-canvas"
+    style="height:{{height}}rpx;"
+  ></canvas>
+
+  <view class="demo-tip">{{tip}}</view>
+
+  <view class="demo-wait" wx:if="{{!done}}">演示中…</view>
+  <button class="demo-start" wx:else bindtap="onStartTap">{{startText}}</button>
+</view>

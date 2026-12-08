@@ -40,6 +40,9 @@ function createEnv() {
     navigations: [],
     relaunches: [],
     toasts: [],
+    modals: [],
+    // 跳关确认默认自动点「跳过去」；置 false 可模拟取消
+    modalConfirm: true,
   };
 
   env.canvas = {
@@ -109,7 +112,13 @@ function createEnv() {
     reLaunch(opts) {
       env.relaunches.push(opts);
     },
-    showModal: noop,
+    showModal(opts) {
+      env.modals.push(opts);
+      if (opts && typeof opts.success === "function") {
+        const confirm = env.modalConfirm !== false;
+        opts.success({ confirm: confirm, cancel: !confirm });
+      }
+    },
   };
 
   return env;
@@ -220,27 +229,44 @@ async function main() {
   page.clearCountdown();
   page._sessionStartedAt = Date.now();
   page.startItem(0);
+
+  // 每个模块第 1 题前先播规则演示：演示期间不呈现刺激、不开始计时
+  assert.strictEqual(page.data.phase, "demo");
+  assert.strictEqual(page.data.demoType, "digit-read");
+  assert.strictEqual(page.data.grid.cells.length, 0);
+  assert.strictEqual(page._gridRec, null, "演示期间不应写入 startedAt");
+  page.onGridTap({ currentTarget: { dataset: { idx: 0 } } });
+  assert.strictEqual(page.data.phase, "demo", "演示期间点击不应进入作答");
+  page.onDemoStart();
+  assert.strictEqual(page.data.phase, "running");
   assert.strictEqual(page.data.item.type, "digit-read");
+  assert.ok(page._gridRec, "点「开始」后才开始计时");
   assert.strictEqual(page.data.grid.cells.length, 9);
 
   // 第 1 题：舒尔特方格
   tapGrid(page);
   await sleep(340);
-  assert.strictEqual(page._results.length, 1);
+  assert.strictEqual(Object.keys(page._resultsMap).length, 1);
   assert.strictEqual(page.data.phase, "between");
   page.clearFeedbackTimer();
   page.startItem(1);
 
   // 第 2 题：数字顺序阅读
+  assert.strictEqual(page.data.phase, "demo");
+  assert.strictEqual(page.data.demoType, "digit-read-enhanced");
+  page.onDemoStart();
   assert.strictEqual(page.data.item.type, "digit-read-enhanced");
   assert.strictEqual(page.data.enhanced.total, difficulty.enhanced.count);
   tapEnhanced(page);
   await sleep(340);
-  assert.strictEqual(page._results.length, 2);
+  assert.strictEqual(Object.keys(page._resultsMap).length, 2);
   page.clearFeedbackTimer();
   page.startItem(2);
 
   // 第 3 题：动态数字追踪
+  assert.strictEqual(page.data.phase, "demo");
+  assert.strictEqual(page.data.demoType, "track-click");
+  page.onDemoStart();
   assert.strictEqual(page.data.item.type, "track-click");
   await sleep(30);
   assert.ok(page._track, "track item should be set up");
@@ -291,7 +317,7 @@ async function main() {
 
   page.finishTrack();
   await sleep(380);
-  assert.strictEqual(page._results.length, 3);
+  assert.strictEqual(Object.keys(page._resultsMap).length, 3);
   page.clearFeedbackTimer();
 
   // 倒序 / 镜像数字：连续 3 题
@@ -305,6 +331,14 @@ async function main() {
         ["done", "done", "done", "current", "pending", "pending"],
         "前三站完成，镜像数字站为当前站"
       );
+      // 多题模块只在第 1 题前演示，后续题直接进入作答
+      assert.strictEqual(page.data.phase, "demo");
+      assert.strictEqual(page.data.demoType, "digit-mirror");
+      assert.strictEqual(page._mirrorShownAt, null, "演示期间不应开始计时");
+      page.onDemoStart();
+      assert.strictEqual(page.data.phase, "running");
+    } else {
+      assert.strictEqual(page.data.phase, "running", "同模块后续题不再演示");
     }
     assert.strictEqual(page.data.item.type, "digit-mirror");
     assert.strictEqual(page.data.item.questionIndex, q);
@@ -315,8 +349,8 @@ async function main() {
       currentTarget: { dataset: { idx: page.data.mirror.correctIndex } },
     });
     await sleep(700);
-    assert.strictEqual(page._results.length, 4 + q);
-    assert.strictEqual(page._results[3 + q].data.correct, true);
+    assert.strictEqual(Object.keys(page._resultsMap).length, 4 + q);
+    assert.strictEqual(page._resultsMap[3 + q].data.correct, true);
     page.clearFeedbackTimer();
   }
 
@@ -325,6 +359,14 @@ async function main() {
     page.startItem(6 + q);
     assert.strictEqual(page.data.item.type, "figure-mirror");
     assert.strictEqual(page.data.item.questionIndex, q);
+    if (q === 0) {
+      assert.strictEqual(page.data.phase, "demo");
+      assert.strictEqual(page.data.demoType, "figure-mirror");
+      assert.strictEqual(page._figureShownAt, null, "演示期间不应开始计时");
+      page.onDemoStart();
+    } else {
+      assert.strictEqual(page.data.phase, "running", "同模块后续题不再演示");
+    }
     await sleep(30);
     assert.ok(page.data.figure.trial, "figure trial should exist");
     page._lastTapAt = 0;
@@ -334,8 +376,8 @@ async function main() {
       },
     });
     await sleep(700);
-    assert.strictEqual(page._results.length, 7 + q);
-    assert.strictEqual(page._results[6 + q].data.correct, true);
+    assert.strictEqual(Object.keys(page._resultsMap).length, 7 + q);
+    assert.strictEqual(page._resultsMap[6 + q].data.correct, true);
     page.clearFeedbackTimer();
   }
 
@@ -345,13 +387,21 @@ async function main() {
     assert.strictEqual(page.data.item.type, "glyph-mirror");
     assert.strictEqual(page.data.item.questionIndex, q);
     assert.strictEqual(page.data.item.questionTotal, 3);
+    if (q === 0) {
+      assert.strictEqual(page.data.phase, "demo");
+      assert.strictEqual(page.data.demoType, "glyph-mirror");
+      assert.strictEqual(page._glyphShownAt, null, "演示期间不应开始计时");
+      page.onDemoStart();
+    } else {
+      assert.strictEqual(page.data.phase, "running", "同模块后续题不再演示");
+    }
     page._lastTapAt = 0;
     page.onGlyphOptionTap({
       currentTarget: { dataset: { idx: page.data.glyph.correctIndex } },
     });
     await sleep(q === 2 ? 1500 : 700);
     if (q < 2) {
-      assert.strictEqual(page._results.length, 10 + q);
+      assert.strictEqual(Object.keys(page._resultsMap).length, 10 + q);
       page.clearFeedbackTimer();
     }
   }
@@ -379,6 +429,135 @@ async function main() {
   assert.strictEqual(redirect.url, "/pages/quick-result/index");
   console.log("ok   quick test flow");
 
+  // 跳关：向前跳过未开始的模块 → 报告中如实标记「未作答」
+  const jumpPage = createPage(config);
+  jumpPage.onLoad({ level: "D1" });
+  jumpPage.onReady();
+  jumpPage.clearCountdown();
+  jumpPage._sessionStartedAt = Date.now();
+  jumpPage.startItem(0);
+  jumpPage.onDemoStart();
+  tapGrid(jumpPage);
+  await sleep(340);
+  assert.strictEqual(jumpPage.data.phase, "between");
+  jumpPage.clearFeedbackTimer();
+
+  const modalBefore = env.modals.length;
+  jumpPage.onStationTap({ currentTarget: { dataset: { index: 2 } } });
+  assert.strictEqual(env.modals.length, modalBefore + 1, "跳关前应二次确认");
+  assert.ok(
+    env.modals[env.modals.length - 1].content.indexOf("未作答") >= 0,
+    "向前跳应说明未作答"
+  );
+  assert.strictEqual(jumpPage.data.item.type, "track-click");
+  assert.strictEqual(jumpPage.data.phase, "demo");
+  assert.strictEqual(jumpPage.data.route[0].state, "done");
+  assert.strictEqual(jumpPage.data.route[1].state, "skipped");
+  assert.strictEqual(jumpPage.data.route[2].state, "current");
+
+  jumpPage.finishSession();
+  const jumped = app.globalData.lastResult;
+  assert.strictEqual(jumped.total, QUESTION_COUNT);
+  assert.strictEqual(jumped.skippedCount, QUESTION_COUNT - 1);
+  assert.strictEqual(jumped.completedCount, 1);
+  assert.strictEqual(jumped.invalidCount, 0, "跳关不应混入 invalid");
+  assert.strictEqual(jumped.items[1].ratingText, "未作答");
+  assert.strictEqual(jumped.items.length, QUESTION_COUNT);
+  console.log("ok   station jump marks skipped items");
+
+  // 向后重做：清除该模块及之后的结果；running 中的跳转要提示当前题作废
+  const redoPage = createPage(config);
+  redoPage.onLoad({ level: "D1" });
+  redoPage.onReady();
+  redoPage.clearCountdown();
+  redoPage._sessionStartedAt = Date.now();
+  redoPage.startItem(0);
+  redoPage.onDemoStart();
+  tapGrid(redoPage);
+  await sleep(340);
+  redoPage.clearFeedbackTimer();
+  redoPage.startItem(1);
+  redoPage.onDemoStart();
+  tapEnhanced(redoPage);
+  await sleep(340);
+  redoPage.clearFeedbackTimer();
+  assert.strictEqual(Object.keys(redoPage._resultsMap).length, 2);
+
+  const redoModalBefore = env.modals.length;
+  redoPage.onStationTap({ currentTarget: { dataset: { index: 0 } } });
+  assert.strictEqual(env.modals.length, redoModalBefore + 1);
+  assert.ok(
+    env.modals[env.modals.length - 1].content.indexOf("清除") >= 0,
+    "向后跳应提示清除旧结果"
+  );
+  assert.strictEqual(redoPage.data.itemIndex, 0);
+  assert.strictEqual(redoPage.data.item.type, "digit-read");
+  assert.strictEqual(redoPage.data.phase, "demo");
+  assert.strictEqual(
+    Object.keys(redoPage._resultsMap).length,
+    0,
+    "重做模块及之后的结果应被清除"
+  );
+
+  // 作答中点站点：先测取消（本题从头重开），再测确认跳转
+  redoPage.onDemoStart();
+  assert.strictEqual(redoPage.data.phase, "running");
+  const startedBefore = redoPage._gridRec.startedAt;
+  env.modalConfirm = false;
+  redoPage.onStationTap({ currentTarget: { dataset: { index: 3 } } });
+  env.modalConfirm = true;
+  assert.strictEqual(redoPage.data.phase, "running", "取消后继续作答");
+  assert.strictEqual(redoPage.data.itemIndex, 0);
+  assert.strictEqual(redoPage.data.grid.completed, 0, "取消后本题从头开始");
+  assert.ok(redoPage._gridRec.startedAt >= startedBefore);
+
+  redoPage.onStationTap({ currentTarget: { dataset: { index: 3 } } });
+  assert.ok(
+    env.modals[env.modals.length - 1].content.indexOf("当前这道题") >= 0,
+    "running 中跳转应提示当前题作废"
+  );
+  assert.strictEqual(redoPage.data.phase, "demo");
+  assert.strictEqual(redoPage.data.item.type, "digit-mirror");
+
+  // 只做 3 题模块的第 1 题就跳走：站点应标成「部分完成」
+  redoPage.onDemoStart();
+  assert.strictEqual(redoPage.data.item.questionIndex, 0);
+  redoPage._lastTapAt = 0;
+  redoPage.onMirrorOptionTap({
+    currentTarget: { dataset: { idx: redoPage.data.mirror.correctIndex } },
+  });
+  await sleep(700);
+  redoPage.clearFeedbackTimer();
+  assert.strictEqual(redoPage.data.phase, "between");
+  redoPage.onStationTap({ currentTarget: { dataset: { index: 4 } } });
+  assert.strictEqual(
+    redoPage.data.route[3].state,
+    "partial",
+    "只做部分题的模块应为部分完成"
+  );
+  assert.strictEqual(redoPage.data.route[2].state, "skipped");
+  redoPage.teardown();
+
+  // 题间取消跳关：恢复到下一题，而不是卡住
+  const cancelPage = createPage(config);
+  cancelPage.onLoad({ level: "D1" });
+  cancelPage.onReady();
+  cancelPage.clearCountdown();
+  cancelPage._sessionStartedAt = Date.now();
+  cancelPage.startItem(0);
+  cancelPage.onDemoStart();
+  tapGrid(cancelPage);
+  await sleep(340);
+  cancelPage.clearFeedbackTimer();
+  env.modalConfirm = false;
+  cancelPage.onStationTap({ currentTarget: { dataset: { index: 2 } } });
+  env.modalConfirm = true;
+  assert.strictEqual(cancelPage.data.phase, "demo", "取消跳关后应进入下一题");
+  assert.strictEqual(cancelPage.data.itemIndex, 1);
+  assert.strictEqual(cancelPage.data.item.type, "digit-read-enhanced");
+  cancelPage.teardown();
+  console.log("ok   station jump redo clears later results");
+
   // 结果页
   const resultConfig = loadPageConfig(
     path.join("miniprogram", "pages", "quick-result", "index.js")
@@ -389,7 +568,22 @@ async function main() {
   assert.strictEqual(resultPage.data.report.mode, "quick-test");
   assert.ok(resultPage.data.durationText.indexOf(".") > 0);
   assert.strictEqual(resultPage.data.correctText, "9 / 9");
+  assert.strictEqual(resultPage.data.doneText, QUESTION_COUNT + " / " + QUESTION_COUNT);
   assert.strictEqual(resultPage.data.report.items.length, QUESTION_COUNT);
+
+  // 跳关报告：完成数按实际作答显示，跳过题有「未作答」说明
+  app.globalData.lastResult = jumped;
+  const skippedResultPage = createPage(resultConfig);
+  skippedResultPage.onLoad();
+  assert.strictEqual(
+    skippedResultPage.data.doneText,
+    "1 / " + QUESTION_COUNT,
+    "跳关报告不应把未作答算进完成数"
+  );
+  assert.ok(
+    skippedResultPage.data.invalidText.indexOf("未作答") >= 0,
+    "跳关报告应说明有题未作答"
+  );
 
   resultPage.onRetry();
   const retry = env.redirects[env.redirects.length - 1];
