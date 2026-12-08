@@ -1257,6 +1257,11 @@ Page({
     ctx.closePath();
   },
 
+  // 注意：以下 canvas 配色是测量层的标定值，不是样式值。
+  // 它们刻意不放进 app.wxss 的 CSS 变量（--measure-*），批量替换界面
+  // 颜色时必须跳过，否则会改变追踪任务的对比度：
+  // #fbfcfd 画布底 / #e9edf1 轨道线 / #2e7d6b 与 #6b7280 准备层 /
+  // #ffffff 与 #1f2329 数字圆点 / #dfe4ea 圆点描边 / 命中与脱靶环。
   drawTrack() {
     const ctx = this._trackCtx;
     const tr = this._track;

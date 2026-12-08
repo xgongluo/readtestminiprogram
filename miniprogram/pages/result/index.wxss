@@ -12,8 +12,8 @@
   display: inline-block;
   padding: 6rpx 18rpx;
   border-radius: 999rpx;
-  background: #e7f5ef;
-  color: #2e7d6b;
+  background: var(--adult-tint);
+  color: var(--adult-primary);
   font-size: 22rpx;
 }
 
@@ -22,20 +22,20 @@
   font-size: 96rpx;
   font-weight: 700;
   line-height: 1.1;
-  color: #16211e;
+  color: var(--adult-ink-strong);
 }
 
 .unit {
   margin-left: 8rpx;
   font-size: 30rpx;
   font-weight: 500;
-  color: #6b7280;
+  color: var(--adult-neutral);
 }
 
 .hero-sub {
   margin-top: 12rpx;
   font-size: 24rpx;
-  color: #6b7280;
+  color: var(--adult-neutral);
 }
 
 .stat-grid {
@@ -44,7 +44,7 @@
   margin-top: 24rpx;
   overflow: hidden;
   border-radius: 24rpx;
-  background: #ffffff;
+  background: var(--adult-surface);
   box-shadow: 0 4rpx 24rpx rgba(22, 33, 30, 0.04);
 }
 
@@ -55,23 +55,23 @@
 }
 
 .stat:nth-child(2n) {
-  border-left: 1rpx solid #f0f2f4;
+  border-left: 1rpx solid var(--adult-line-soft);
 }
 
 .stat:nth-child(n + 3) {
-  border-top: 1rpx solid #f0f2f4;
+  border-top: 1rpx solid var(--adult-line-soft);
 }
 
 .stat-value {
   font-size: 34rpx;
   font-weight: 600;
-  color: #16211e;
+  color: var(--adult-ink-strong);
 }
 
 .stat-label {
   margin-top: 6rpx;
   font-size: 23rpx;
-  color: #9aa1a9;
+  color: var(--adult-faint);
 }
 
 .overall {
@@ -83,27 +83,27 @@
 }
 
 .overall-good {
-  background: #e7f5ef;
+  background: var(--adult-tint);
 }
 
 .overall-fair {
-  background: #fdf3e1;
+  background: var(--adult-warm-tint);
 }
 
 .overall-risk {
-  background: #fdecea;
+  background: var(--adult-alert-tint);
 }
 
 .overall-text {
   margin-right: 12rpx;
   font-size: 40rpx;
   font-weight: 700;
-  color: #16211e;
+  color: var(--adult-ink-strong);
 }
 
 .overall-label {
   font-size: 24rpx;
-  color: #6b7280;
+  color: var(--adult-neutral);
 }
 
 .rating {
@@ -111,7 +111,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 18rpx 0;
-  border-bottom: 1rpx solid #f0f2f4;
+  border-bottom: 1rpx solid var(--adult-line-soft);
 }
 
 .rating:last-of-type {
@@ -120,7 +120,7 @@
 
 .rating-label {
   font-size: 27rpx;
-  color: #374151;
+  color: var(--adult-ink);
 }
 
 .rating-pill {
@@ -130,24 +130,24 @@
 }
 
 .rating-good {
-  background: #e7f5ef;
-  color: #2e7d6b;
+  background: var(--adult-tint);
+  color: var(--adult-primary);
 }
 
 .rating-fair {
-  background: #fdf3e1;
-  color: #b7791f;
+  background: var(--adult-warm-tint);
+  color: var(--adult-warm-ink);
 }
 
 .rating-risk {
-  background: #fdecea;
-  color: #c0392b;
+  background: var(--adult-alert-tint);
+  color: var(--adult-alert);
 }
 
 .rating-note {
   margin-top: 16rpx;
   font-size: 22rpx;
-  color: #9aa1a9;
+  color: var(--adult-faint);
   line-height: 1.6;
 }
 
@@ -159,15 +159,15 @@
 }
 
 .kv + .kv {
-  border-top: 1rpx solid #f0f2f4;
+  border-top: 1rpx solid var(--adult-line-soft);
 }
 
 .kv-k {
-  color: #6b7280;
+  color: var(--adult-neutral);
 }
 
 .kv-v {
-  color: #16211e;
+  color: var(--adult-ink-strong);
   font-weight: 500;
 }
 
@@ -188,7 +188,7 @@
   margin: 0 12rpx 12rpx 0;
   padding: 10rpx 16rpx;
   border-radius: 12rpx;
-  background: #f5f6f8;
+  background: var(--adult-bg-soft);
 }
 
 .chip-main {
@@ -198,29 +198,29 @@
 
 .chip-text {
   font-size: 24rpx;
-  color: #374151;
+  color: var(--adult-ink);
 }
 
 .chip-tag {
   margin-left: 10rpx;
   font-size: 20rpx;
-  color: #c0392b;
+  color: var(--adult-alert);
 }
 
 .chip-hint {
   margin-top: 2rpx;
   font-size: 20rpx;
-  color: #9aa1a9;
+  color: var(--adult-faint);
 }
 
 .card-quiet {
-  background: #f9fafb;
+  background: var(--adult-surface-quiet);
   box-shadow: none;
 }
 
 .quiet-text {
   font-size: 23rpx;
-  color: #9aa1a9;
+  color: var(--adult-faint);
 }
 
 .actions {

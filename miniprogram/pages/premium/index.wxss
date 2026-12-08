@@ -13,15 +13,15 @@
 .mode-badge {
   padding: 5rpx 18rpx;
   border-radius: 999rpx;
-  background: #e7f5ef;
-  color: #2e7d6b;
+  background: var(--companion-tint);
+  color: var(--companion-primary);
   font-size: 22rpx;
   font-weight: 600;
 }
 
 .mode-link {
   font-size: 23rpx;
-  color: #6b7280;
+  color: var(--companion-muted);
 }
 
 .hero {
@@ -30,7 +30,7 @@
 
 .hero-eyebrow {
   font-size: 24rpx;
-  color: #2e7d6b;
+  color: var(--companion-primary);
   letter-spacing: 2rpx;
 }
 
@@ -38,13 +38,13 @@
   margin-top: 12rpx;
   font-size: 52rpx;
   font-weight: 700;
-  color: #16211e;
+  color: var(--companion-ink);
 }
 
 .hero-desc {
   margin-top: 16rpx;
   font-size: 26rpx;
-  color: #6b7280;
+  color: var(--companion-muted);
   line-height: 1.7;
 }
 
@@ -52,14 +52,14 @@
   margin: 48rpx 0 20rpx;
   font-size: 28rpx;
   font-weight: 600;
-  color: #374151;
+  color: var(--companion-strong);
 }
 
 .module {
   display: flex;
   align-items: center;
   padding: 26rpx 28rpx;
-  background: #ffffff;
+  background: var(--companion-surface);
   border-radius: 20rpx;
   box-shadow: 0 4rpx 20rpx rgba(22, 33, 30, 0.04);
 }
@@ -72,14 +72,14 @@
   flex: 1;
   font-size: 30rpx;
   font-weight: 600;
-  color: #16211e;
+  color: var(--companion-ink);
 }
 
 .module-arrow {
   margin-left: 16rpx;
   font-size: 40rpx;
   line-height: 1;
-  color: #c4c9cf;
+  color: var(--companion-quiet);
 }
 
 .module-disabled {
@@ -88,7 +88,7 @@
 
 .tips {
   padding: 8rpx 28rpx;
-  background: #ffffff;
+  background: var(--companion-surface);
   border-radius: 20rpx;
 }
 
@@ -96,12 +96,12 @@
   display: flex;
   align-items: flex-start;
   padding: 20rpx 0;
-  font-size: 25rpx;
-  color: #4b5563;
+  font-size: 28rpx;
+  color: var(--companion-text);
 }
 
 .tip + .tip {
-  border-top: 1rpx solid #f0f2f4;
+  border-top: 1rpx solid var(--companion-line-soft);
 }
 
 .tip-dot {
@@ -109,7 +109,7 @@
   height: 10rpx;
   margin: 12rpx 14rpx 0 0;
   border-radius: 50%;
-  background: #2e7d6b;
+  background: var(--companion-primary);
   flex-shrink: 0;
 }
 
@@ -120,7 +120,7 @@
 .disclaimer {
   margin-top: 44rpx;
   font-size: 22rpx;
-  color: #9aa1a9;
+  color: var(--companion-faint);
   line-height: 1.7;
 }
 
@@ -128,5 +128,5 @@
   margin-top: 20rpx;
   text-align: center;
   font-size: 22rpx;
-  color: #c4c9cf;
+  color: var(--companion-quiet);
 }

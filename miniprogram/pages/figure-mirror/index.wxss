@@ -11,7 +11,7 @@
 .hero-title {
   font-size: 46rpx;
   font-weight: 700;
-  color: #16211e;
+  color: var(--companion-ink);
 }
 
 .rule {
@@ -28,15 +28,15 @@
   line-height: 34rpx;
   text-align: center;
   border-radius: 50%;
-  background: #e7f5ef;
-  color: #2e7d6b;
+  background: var(--companion-tint);
+  color: var(--companion-primary);
   font-size: 22rpx;
 }
 
 .rule-text {
   flex: 1;
-  font-size: 26rpx;
-  color: #4b5563;
+  font-size: 28rpx;
+  color: var(--companion-text);
   line-height: 1.7;
 }
 
@@ -51,26 +51,26 @@
   margin: 8rpx;
   padding: 20rpx;
   box-sizing: border-box;
-  border: 2rpx solid #e5e8ec;
+  border: 2rpx solid var(--companion-line);
   border-radius: 16rpx;
-  background: #ffffff;
+  background: var(--companion-surface);
 }
 
 .level-active {
-  border-color: #2e7d6b;
-  background: #f3faf7;
+  border-color: var(--companion-primary);
+  background: var(--companion-tint-soft);
 }
 
 .level-name {
   font-size: 28rpx;
   font-weight: 600;
-  color: #16211e;
+  color: var(--companion-ink);
 }
 
 .level-summary {
   margin-top: 6rpx;
   font-size: 22rpx;
-  color: #6b7280;
+  color: var(--companion-muted);
 }
 
 .example-line {
@@ -85,34 +85,34 @@
   margin: 4rpx 16rpx 0 0;
   padding: 2rpx 0;
   border-radius: 8rpx;
-  background: #e7f5ef;
-  color: #2e7d6b;
+  background: var(--companion-tint);
+  color: var(--companion-primary);
   font-size: 20rpx;
   text-align: center;
 }
 
 .example-tag-no {
   background: #f1f2f4;
-  color: #6b7280;
+  color: var(--companion-muted);
 }
 
 .example-text {
   flex: 1;
   font-size: 24rpx;
-  color: #4b5563;
+  color: var(--companion-text);
   line-height: 1.7;
 }
 
 .example-note {
   margin-top: 8rpx;
   font-size: 22rpx;
-  color: #9aa1a9;
+  color: var(--companion-faint);
   line-height: 1.6;
 }
 
 .note-text {
-  font-size: 24rpx;
-  color: #6b7280;
+  font-size: 28rpx;
+  color: var(--companion-muted);
   line-height: 1.7;
 }
 
@@ -120,7 +120,7 @@
   margin-top: 20rpx;
   text-align: center;
   font-size: 22rpx;
-  color: #9aa1a9;
+  color: var(--companion-faint);
 }
 
 /* ---------- 答题区 ---------- */
@@ -134,18 +134,18 @@
 .hud-progress {
   font-size: 26rpx;
   font-weight: 600;
-  color: #374151;
+  color: var(--companion-strong);
 }
 
 .hud-correct {
   font-size: 24rpx;
-  color: #2e7d6b;
+  color: var(--companion-primary);
 }
 
 .stage-card {
   margin-top: 16rpx;
   padding: 20rpx 8rpx 14rpx;
-  background: #ffffff;
+  background: var(--measure-surface);
   border-radius: 24rpx;
   box-shadow: 0 4rpx 24rpx rgba(22, 33, 30, 0.04);
 }
@@ -178,18 +178,18 @@
 }
 
 .answer-yes {
-  background: #2e7d6b;
-  color: #ffffff;
+  background: var(--companion-primary);
+  color: var(--companion-on-primary);
 }
 
 .answer-yes:active {
-  background: #256a5b;
+  background: var(--companion-primary-strong);
 }
 
 .answer-no {
-  border: 2rpx solid #d9dee3;
-  background: #ffffff;
-  color: #374151;
+  border: 2rpx solid var(--companion-line-strong);
+  background: var(--companion-surface);
+  color: var(--companion-strong);
 }
 
 .answer-no:active {
@@ -197,15 +197,15 @@
 }
 
 .answer-correct {
-  border-color: #2e7d6b;
-  background: #e7f5ef;
-  color: #2e7d6b;
+  border-color: var(--companion-primary);
+  background: var(--companion-tint);
+  color: var(--companion-primary);
 }
 
 .answer-wrong {
-  border-color: #e08a8a;
-  background: #fdecea;
-  color: #c0392b;
+  border-color: var(--companion-alert-line);
+  background: var(--companion-alert-tint);
+  color: var(--companion-alert);
   animation: answer-shake 0.28s ease;
 }
 
@@ -237,16 +237,16 @@
   padding: 0 12rpx;
   text-align: center;
   font-size: 24rpx;
-  color: #9aa1a9;
+  color: var(--companion-faint);
   transition: color 0.15s ease;
 }
 
 .feedback-good {
-  color: #2e7d6b;
+  color: var(--companion-primary);
 }
 
 .feedback-bad {
-  color: #c0392b;
+  color: var(--companion-alert);
 }
 
 /* ---------- 完成遮罩 ---------- */
@@ -266,18 +266,18 @@
   width: 420rpx;
   padding: 48rpx 0;
   border-radius: 24rpx;
-  background: #ffffff;
+  background: var(--companion-surface);
   text-align: center;
 }
 
 .done-title {
   font-size: 34rpx;
   font-weight: 600;
-  color: #16211e;
+  color: var(--companion-ink);
 }
 
 .done-sub {
   margin-top: 12rpx;
   font-size: 24rpx;
-  color: #6b7280;
+  color: var(--companion-muted);
 }

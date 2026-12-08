@@ -12,8 +12,8 @@
   display: inline-block;
   padding: 6rpx 18rpx;
   border-radius: 999rpx;
-  background: #e7f5ef;
-  color: #2e7d6b;
+  background: var(--companion-tint);
+  color: var(--companion-primary);
   font-size: 22rpx;
 }
 
@@ -21,13 +21,13 @@
   margin-top: 18rpx;
   font-size: 48rpx;
   font-weight: 700;
-  color: #16211e;
+  color: var(--companion-ink);
 }
 
 .hero-sub {
   margin-top: 10rpx;
   font-size: 24rpx;
-  color: #6b7280;
+  color: var(--companion-muted);
 }
 
 .stat-grid {
@@ -36,7 +36,7 @@
   margin-top: 24rpx;
   overflow: hidden;
   border-radius: 24rpx;
-  background: #ffffff;
+  background: var(--companion-surface);
   box-shadow: 0 4rpx 24rpx rgba(22, 33, 30, 0.04);
 }
 
@@ -47,23 +47,23 @@
 }
 
 .stat:nth-child(2n) {
-  border-left: 1rpx solid #f0f2f4;
+  border-left: 1rpx solid var(--companion-line-soft);
 }
 
 .stat:nth-child(n + 3) {
-  border-top: 1rpx solid #f0f2f4;
+  border-top: 1rpx solid var(--companion-line-soft);
 }
 
 .stat-value {
   font-size: 34rpx;
   font-weight: 600;
-  color: #16211e;
+  color: var(--companion-ink);
 }
 
 .stat-label {
   margin-top: 6rpx;
   font-size: 23rpx;
-  color: #9aa1a9;
+  color: var(--companion-faint);
 }
 
 .overall {
@@ -75,33 +75,33 @@
 }
 
 .overall-good {
-  background: #e7f5ef;
+  background: var(--companion-tint);
 }
 
 .overall-fair {
-  background: #fdf3e1;
+  background: var(--companion-warm-tint);
 }
 
 .overall-risk {
-  background: #fdecea;
+  background: var(--companion-alert-tint);
 }
 
 .overall-text {
   margin-right: 12rpx;
   font-size: 40rpx;
   font-weight: 700;
-  color: #16211e;
+  color: var(--companion-ink);
 }
 
 .overall-label {
   font-size: 24rpx;
-  color: #6b7280;
+  color: var(--companion-muted);
 }
 
 .rating-note {
   margin-top: 12rpx;
   font-size: 22rpx;
-  color: #9aa1a9;
+  color: var(--companion-faint);
   line-height: 1.6;
 }
 
@@ -109,7 +109,7 @@
   display: flex;
   align-items: center;
   padding: 18rpx 0;
-  border-bottom: 1rpx solid #f0f2f4;
+  border-bottom: 1rpx solid var(--companion-line-soft);
 }
 
 .item-row:last-of-type {
@@ -124,8 +124,8 @@
   line-height: 40rpx;
   text-align: center;
   border-radius: 50%;
-  background: #f5f6f8;
-  color: #6b7280;
+  background: var(--companion-bg);
+  color: var(--companion-muted);
   font-size: 21rpx;
 }
 
@@ -138,14 +138,14 @@
   display: block;
   font-size: 26rpx;
   font-weight: 600;
-  color: #16211e;
+  color: var(--companion-ink);
 }
 
 .item-summary {
   display: block;
   margin-top: 4rpx;
   font-size: 22rpx;
-  color: #9aa1a9;
+  color: var(--companion-faint);
   line-height: 1.5;
 }
 
@@ -158,44 +158,44 @@
 }
 
 .rating-good {
-  background: #e7f5ef;
-  color: #2e7d6b;
+  background: var(--companion-tint);
+  color: var(--companion-primary);
 }
 
 .rating-fair {
-  background: #fdf3e1;
-  color: #b7791f;
+  background: var(--companion-warm-tint);
+  color: var(--companion-warm-ink);
 }
 
 .rating-risk {
-  background: #fdecea;
-  color: #c0392b;
+  background: var(--companion-alert-tint);
+  color: var(--companion-alert);
 }
 
 /* 中性灰：invalid 不是一个等级，而是「这题没测到」，不能和「需关注」共用警示色 */
 .rating-invalid {
-  background: #f0f2f4;
-  color: #6b7280;
+  background: var(--companion-line-soft);
+  color: var(--companion-muted);
 }
 
 .invalid-note {
   margin: 4rpx 0 12rpx;
   padding: 16rpx 20rpx;
   border-radius: 16rpx;
-  background: #f0f2f4;
-  color: #4b5563;
+  background: var(--companion-line-soft);
+  color: var(--companion-text);
   font-size: 26rpx;
   line-height: 1.6;
 }
 
 .card-quiet {
-  background: #f9fafb;
+  background: var(--companion-surface-quiet);
   box-shadow: none;
 }
 
 .quiet-text {
   font-size: 23rpx;
-  color: #9aa1a9;
+  color: var(--companion-faint);
   line-height: 1.7;
 }
 
@@ -203,7 +203,7 @@
   margin-top: 24rpx;
   text-align: center;
   font-size: 24rpx;
-  color: #2e7d6b;
+  color: var(--companion-primary);
 }
 
 .actions {

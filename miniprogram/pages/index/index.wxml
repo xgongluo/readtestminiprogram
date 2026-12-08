@@ -3,7 +3,7 @@
   <view class="hero">
     <view class="hero-eyebrow">阅读能力 · 基础视觉筛查</view>
     <view class="hero-title">开始评估</view>
-    <view class="hero-desc">选择难度后，系统会从 {{moduleCount}} 个评估模块中出题，组成一次连续的 {{questionCount}} 题测试，约需 2–6 分钟。</view>
+    <view class="hero-desc">选择难度后，一共 {{moduleCount}} 个关卡、{{questionCount}} 道题，一道接一道做完。</view>
   </view>
 
   <view class="card">

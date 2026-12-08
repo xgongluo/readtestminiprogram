@@ -1,7 +1,73 @@
 /**app.wxss**/
+/* ============================================================
+   设计变量：按层归属命名（见 docs/ui-child-friendly-checklist.md）
+   动颜色前先确认它属于哪一层：
+   - measure-*    测量层。做题刺激的标定值，改动等于重新标定，
+                  会改变追踪 / 方格等任务的对比度，不要动。
+                  同类颜色还硬编码在 quick-test/index.js 的 canvas
+                  调用里，刻意不放进 CSS 变量，批量替换时必须跳过。
+   - companion-*  陪伴层。首页、规则卡、倒计时、进度、反馈。
+   - adult-*      成人层。pages/result 专业报告与施测者阅读的信息。
+   同一个色值在不同层可能对应不同变量（例如 #ffffff 同时是
+   --measure-surface 与 --companion-surface），这是刻意的：
+   防止改陪伴层配色时顺手改到刺激。
+   ============================================================ */
 page {
-  background: #f5f6f8;
-  color: #1f2329;
+  /* ---- 测量层（标定值，勿改） ---- */
+  --measure-bg: #f5f6f8;          /* 页面底色：参与暗适应，测试期间保持不变 */
+  --measure-surface: #ffffff;     /* 格子 / 数字 / 选项底 */
+  --measure-line: #e5e8ec;        /* 格子与选项描边 */
+  --measure-ink: #1f2329;         /* 刺激内文字 */
+  --measure-ink-strong: #16211e;  /* 刺激区大字号 */
+  --measure-track: #fbfcfd;       /* 追踪画布底，与 quick-test/index.js 画布常量一致 */
+
+  /* ---- 陪伴层 ---- */
+  --companion-primary: #2e7d6b;        /* 品牌色，同时承担“命中 / 正确”语义 */
+  --companion-primary-strong: #256a5b; /* 按压态 */
+  --companion-signal: #d9962b;         /* “当前”信号：路线当前站点、倒计时开始（P1 启用） */
+  --companion-on-primary: #ffffff;     /* 主色上的文字 */
+  --companion-bg: #f5f6f8;
+  --companion-surface: #ffffff;
+  --companion-surface-quiet: #f9fafb;
+  --companion-line: #e5e8ec;
+  --companion-line-strong: #d9dee3;
+  --companion-line-soft: #f0f2f4;
+  --companion-ink: #16211e;
+  --companion-body: #1f2329;
+  --companion-strong: #374151;
+  --companion-text: #4b5563;
+  --companion-muted: #6b7280;
+  --companion-faint: #9aa1a9;
+  --companion-quiet: #c4c9cf;
+  --companion-tint: #e7f5ef;
+  --companion-tint-soft: #f3faf7;
+  --companion-tint-line: #bfe3d6;
+  --companion-alert: #c0392b;
+  --companion-alert-tint: #fdecea;
+  --companion-alert-line: #e08a8a;
+  --companion-alert-line-soft: #f2b9b9;
+  --companion-warm-tint: #fdf3e1;
+  --companion-warm-tint-soft: #fdf4e3;
+  --companion-warm-ink: #b7791f;
+
+  /* ---- 成人层（pages/result） ---- */
+  --adult-primary: #2e7d6b;
+  --adult-tint: #e7f5ef;
+  --adult-alert: #c0392b;
+  --adult-alert-tint: #fdecea;
+  --adult-warm-tint: #fdf3e1;
+  --adult-warm-ink: #b7791f;
+  --adult-surface: #ffffff;
+  --adult-surface-quiet: #f9fafb;
+  --adult-bg-soft: #f5f6f8;
+  --adult-line-soft: #f0f2f4;
+  --adult-ink-strong: #16211e;
+  --adult-ink: #374151;
+  --adult-neutral: #6b7280;
+  --adult-faint: #9aa1a9;
+
+  background: var(--measure-bg);
+  color: var(--companion-body);
   font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", Arial, sans-serif;
   font-size: 28rpx;
   line-height: 1.6;
@@ -28,7 +94,7 @@ button:focus {
 .card {
   margin-top: 24rpx;
   padding: 28rpx;
-  background: #ffffff;
+  background: var(--companion-surface);
   border-radius: 24rpx;
   box-shadow: 0 4rpx 24rpx rgba(22, 33, 30, 0.04);
 }
@@ -37,7 +103,7 @@ button:focus {
   margin-bottom: 16rpx;
   font-size: 28rpx;
   font-weight: 600;
-  color: #374151;
+  color: var(--companion-strong);
 }
 
 .btn-primary {
@@ -45,24 +111,24 @@ button:focus {
   height: 96rpx;
   line-height: 96rpx;
   border-radius: 48rpx;
-  background: #2e7d6b;
-  color: #ffffff;
+  background: var(--companion-primary);
+  color: var(--companion-on-primary);
   font-size: 32rpx;
   font-weight: 600;
   text-align: center;
 }
 
 .btn-primary:active {
-  background: #256a5b;
+  background: var(--companion-primary-strong);
 }
 
 .btn-ghost {
   height: 96rpx;
   line-height: 96rpx;
   border-radius: 48rpx;
-  border: 1rpx solid #d9dee3;
-  background: #ffffff;
-  color: #4b5563;
+  border: 1rpx solid var(--companion-line-strong);
+  background: var(--companion-surface);
+  color: var(--companion-text);
   font-size: 30rpx;
   text-align: center;
 }
@@ -77,8 +143,8 @@ button:focus {
   display: inline-block;
   padding: 12rpx 32rpx;
   border-radius: 999rpx;
-  background: #e7f5ef;
-  color: #2e7d6b;
+  background: var(--companion-tint);
+  color: var(--companion-primary);
   font-size: 34rpx;
   font-weight: 700;
   letter-spacing: 1rpx;

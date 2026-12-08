@@ -11,7 +11,7 @@
 .hero-title {
   font-size: 46rpx;
   font-weight: 700;
-  color: #16211e;
+  color: var(--companion-ink);
 }
 
 .rule {
@@ -28,15 +28,15 @@
   line-height: 34rpx;
   text-align: center;
   border-radius: 50%;
-  background: #e7f5ef;
-  color: #2e7d6b;
+  background: var(--companion-tint);
+  color: var(--companion-primary);
   font-size: 22rpx;
 }
 
 .rule-text {
   flex: 1;
-  font-size: 26rpx;
-  color: #4b5563;
+  font-size: 28rpx;
+  color: var(--companion-text);
   line-height: 1.7;
 }
 
@@ -49,14 +49,14 @@
   flex: 1;
   margin: 8rpx;
   padding: 20rpx;
-  border: 2rpx solid #e5e8ec;
+  border: 2rpx solid var(--companion-line);
   border-radius: 16rpx;
-  background: #ffffff;
+  background: var(--companion-surface);
 }
 
 .mode-active {
-  border-color: #2e7d6b;
-  background: #f3faf7;
+  border-color: var(--companion-primary);
+  background: var(--companion-tint-soft);
 }
 
 .mode-disabled {
@@ -66,13 +66,13 @@
 .mode-name {
   font-size: 28rpx;
   font-weight: 600;
-  color: #16211e;
+  color: var(--companion-ink);
 }
 
 .mode-desc {
   margin-top: 6rpx;
   font-size: 22rpx;
-  color: #6b7280;
+  color: var(--companion-muted);
 }
 
 .levels {
@@ -86,32 +86,32 @@
   margin: 8rpx;
   padding: 20rpx;
   box-sizing: border-box;
-  border: 2rpx solid #e5e8ec;
+  border: 2rpx solid var(--companion-line);
   border-radius: 16rpx;
-  background: #ffffff;
+  background: var(--companion-surface);
 }
 
 .level-active {
-  border-color: #2e7d6b;
-  background: #f3faf7;
+  border-color: var(--companion-primary);
+  background: var(--companion-tint-soft);
 }
 
 .level-name {
   font-size: 28rpx;
   font-weight: 600;
-  color: #16211e;
+  color: var(--companion-ink);
 }
 
 .level-summary {
   margin-top: 6rpx;
   font-size: 22rpx;
-  color: #6b7280;
+  color: var(--companion-muted);
 }
 
 .note-text {
   margin-top: 10rpx;
-  font-size: 24rpx;
-  color: #6b7280;
+  font-size: 28rpx;
+  color: var(--companion-muted);
   line-height: 1.7;
 }
 
@@ -123,13 +123,13 @@
 .notice-title {
   font-size: 26rpx;
   font-weight: 600;
-  color: #2e7d6b;
+  color: var(--companion-primary);
 }
 
 .notice-text {
   margin-top: 10rpx;
   font-size: 24rpx;
-  color: #6b7280;
+  color: var(--companion-muted);
   line-height: 1.7;
 }
 
@@ -137,7 +137,7 @@
   margin-top: 20rpx;
   text-align: center;
   font-size: 22rpx;
-  color: #9aa1a9;
+  color: var(--companion-faint);
 }
 
 /* ---------- 试次中 ---------- */
@@ -156,14 +156,14 @@
 .hud-target-label {
   margin-right: 10rpx;
   font-size: 24rpx;
-  color: #6b7280;
+  color: var(--companion-muted);
 }
 
 .hud-target-num {
   font-size: 56rpx;
   font-weight: 700;
   line-height: 1;
-  color: #2e7d6b;
+  color: var(--companion-primary);
 }
 
 .hud-stats {
@@ -180,13 +180,13 @@
 .hud-stat-v {
   font-size: 34rpx;
   font-weight: 600;
-  color: #16211e;
+  color: var(--companion-ink);
 }
 
 .hud-stat-k {
   margin-top: 2rpx;
   font-size: 20rpx;
-  color: #9aa1a9;
+  color: var(--companion-faint);
 }
 
 /* 跟随模式 / 点击模式 状态条 */
@@ -203,24 +203,24 @@
 }
 
 .follow-idle {
-  background: #f0f2f4;
-  color: #6b7280;
+  background: var(--companion-line-soft);
+  color: var(--companion-muted);
 }
 
 .follow-on {
-  background: #e7f5ef;
-  color: #2e7d6b;
+  background: var(--companion-tint);
+  color: var(--companion-primary);
 }
 
 /* 已按住但还没套住数字：引导状态，不用红色报错 */
 .follow-seek {
-  background: #fdf4e3;
-  color: #b7791f;
+  background: var(--companion-warm-tint-soft);
+  color: var(--companion-warm-ink);
 }
 
 .follow-off {
-  background: #fdecea;
-  color: #c0392b;
+  background: var(--companion-alert-tint);
+  color: var(--companion-alert);
 }
 
 .follow-dot,
@@ -229,43 +229,43 @@
   height: 12rpx;
   margin-right: 10rpx;
   border-radius: 50%;
-  background: #9aa1a9;
+  background: var(--companion-faint);
 }
 
 .follow-on .follow-dot {
-  background: #2e7d6b;
+  background: var(--companion-primary);
 }
 
 .follow-seek .follow-dot {
-  background: #b7791f;
+  background: var(--companion-warm-ink);
 }
 
 .follow-off .follow-dot {
-  background: #c0392b;
+  background: var(--companion-alert);
 }
 
 /* 点击模式节奏提示：正常 / 接近超时 / 已超时 */
 .tap-idle {
-  background: #f0f2f4;
-  color: #6b7280;
+  background: var(--companion-line-soft);
+  color: var(--companion-muted);
 }
 
 .tap-warn {
-  background: #fdf4e3;
-  color: #b7791f;
+  background: var(--companion-warm-tint-soft);
+  color: var(--companion-warm-ink);
 }
 
 .tap-late {
-  background: #fdecea;
-  color: #c0392b;
+  background: var(--companion-alert-tint);
+  color: var(--companion-alert);
 }
 
 .tap-warn .tap-dot {
-  background: #b7791f;
+  background: var(--companion-warm-ink);
 }
 
 .tap-late .tap-dot {
-  background: #c0392b;
+  background: var(--companion-alert);
 }
 
 .stage-canvas {
@@ -273,7 +273,7 @@
   width: 702rpx;
   height: 820rpx;
   border-radius: 18rpx;
-  background: #fbfcfd;
+  background: var(--measure-track);
 }
 
 .hint {
@@ -282,15 +282,15 @@
   line-height: 56rpx;
   text-align: center;
   font-size: 25rpx;
-  color: #9aa1a9;
+  color: var(--companion-faint);
 }
 
 .hint-error {
-  color: #c0392b;
+  color: var(--companion-alert);
 }
 
 .hint-sub {
   text-align: center;
   font-size: 22rpx;
-  color: #9aa1a9;
+  color: var(--companion-faint);
 }

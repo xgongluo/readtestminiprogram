@@ -11,7 +11,7 @@
 .hero-title {
   font-size: 46rpx;
   font-weight: 700;
-  color: #16211e;
+  color: var(--companion-ink);
 }
 
 .rule {
@@ -28,15 +28,15 @@
   line-height: 34rpx;
   text-align: center;
   border-radius: 50%;
-  background: #e7f5ef;
-  color: #2e7d6b;
+  background: var(--companion-tint);
+  color: var(--companion-primary);
   font-size: 22rpx;
 }
 
 .rule-text {
   flex: 1;
-  font-size: 26rpx;
-  color: #4b5563;
+  font-size: 28rpx;
+  color: var(--companion-text);
   line-height: 1.7;
 }
 
@@ -51,26 +51,26 @@
   margin: 8rpx;
   padding: 18rpx 20rpx;
   box-sizing: border-box;
-  border: 2rpx solid #e5e8ec;
+  border: 2rpx solid var(--companion-line);
   border-radius: 16rpx;
-  background: #ffffff;
+  background: var(--companion-surface);
 }
 
 .mode-active {
-  border-color: #2e7d6b;
-  background: #f3faf7;
+  border-color: var(--companion-primary);
+  background: var(--companion-tint-soft);
 }
 
 .mode-name {
   font-size: 27rpx;
   font-weight: 600;
-  color: #16211e;
+  color: var(--companion-ink);
 }
 
 .mode-summary {
   margin-top: 4rpx;
   font-size: 21rpx;
-  color: #6b7280;
+  color: var(--companion-muted);
 }
 
 .levels {
@@ -84,26 +84,26 @@
   margin: 8rpx;
   padding: 20rpx;
   box-sizing: border-box;
-  border: 2rpx solid #e5e8ec;
+  border: 2rpx solid var(--companion-line);
   border-radius: 16rpx;
-  background: #ffffff;
+  background: var(--companion-surface);
 }
 
 .level-active {
-  border-color: #2e7d6b;
-  background: #f3faf7;
+  border-color: var(--companion-primary);
+  background: var(--companion-tint-soft);
 }
 
 .level-name {
   font-size: 28rpx;
   font-weight: 600;
-  color: #16211e;
+  color: var(--companion-ink);
 }
 
 .level-summary {
   margin-top: 6rpx;
   font-size: 22rpx;
-  color: #6b7280;
+  color: var(--companion-muted);
 }
 
 .example-row {
@@ -113,7 +113,7 @@
 }
 
 .example-row + .example-row {
-  border-top: 1rpx solid #f0f2f4;
+  border-top: 1rpx solid var(--companion-line-soft);
 }
 
 .example-tag {
@@ -121,8 +121,8 @@
   width: 104rpx;
   padding: 4rpx 0;
   border-radius: 8rpx;
-  background: #f5f6f8;
-  color: #6b7280;
+  background: var(--companion-bg);
+  color: var(--companion-muted);
   font-size: 20rpx;
   text-align: center;
 }
@@ -135,7 +135,7 @@
   font-weight: 700;
   line-height: 1.2;
   text-align: center;
-  color: #16211e;
+  color: var(--companion-ink);
 }
 
 .example-flipped {
@@ -145,13 +145,13 @@
 .example-note-text {
   flex: 1;
   font-size: 22rpx;
-  color: #9aa1a9;
+  color: var(--companion-faint);
   line-height: 1.5;
 }
 
 .note-text {
-  font-size: 24rpx;
-  color: #6b7280;
+  font-size: 28rpx;
+  color: var(--companion-muted);
   line-height: 1.7;
 }
 
@@ -159,7 +159,7 @@
   margin-top: 20rpx;
   text-align: center;
   font-size: 22rpx;
-  color: #9aa1a9;
+  color: var(--companion-faint);
 }
 
 /* ---------- 倒计时 ---------- */
@@ -173,7 +173,7 @@
 
 .countdown-label {
   font-size: 26rpx;
-  color: #6b7280;
+  color: var(--companion-muted);
   letter-spacing: 4rpx;
 }
 
@@ -182,7 +182,7 @@
   font-size: 200rpx;
   font-weight: 700;
   line-height: 1;
-  color: #2e7d6b;
+  color: var(--companion-primary);
 }
 
 .countdown-num-text {
@@ -191,8 +191,8 @@
 
 .countdown-hint {
   max-width: 560rpx;
-  font-size: 24rpx;
-  color: #9aa1a9;
+  font-size: 28rpx;
+  color: var(--companion-faint);
   text-align: center;
 }
 
@@ -207,18 +207,18 @@
 .hud-progress {
   font-size: 26rpx;
   font-weight: 600;
-  color: #374151;
+  color: var(--companion-strong);
 }
 
 .hud-correct {
   font-size: 24rpx;
-  color: #2e7d6b;
+  color: var(--companion-primary);
 }
 
 .target-card {
   margin-top: 16rpx;
   padding: 22rpx 24rpx 18rpx;
-  background: #ffffff;
+  background: var(--measure-surface);
   border-radius: 24rpx;
   box-shadow: 0 4rpx 24rpx rgba(22, 33, 30, 0.04);
 }
@@ -232,14 +232,14 @@
 .target-label {
   padding: 3rpx 14rpx;
   border-radius: 999rpx;
-  background: #f5f6f8;
-  color: #6b7280;
+  background: var(--companion-bg);
+  color: var(--companion-muted);
   font-size: 20rpx;
 }
 
 .target-pool {
   font-size: 20rpx;
-  color: #9aa1a9;
+  color: var(--companion-faint);
 }
 
 .target-stage {
@@ -254,7 +254,7 @@
   font-size: 190rpx;
   font-weight: 700;
   line-height: 1;
-  color: #16211e;
+  color: var(--measure-ink-strong);
 }
 
 .options {
@@ -270,9 +270,9 @@
   height: 172rpx;
   margin: 8rpx;
   box-sizing: border-box;
-  border: 2rpx solid #e5e8ec;
+  border: 2rpx solid var(--measure-line);
   border-radius: 20rpx;
-  background: #ffffff;
+  background: var(--measure-surface);
   transition: background-color 0.12s ease, border-color 0.12s ease, opacity 0.12s ease;
 }
 
@@ -289,7 +289,7 @@
   display: inline-block;
   font-weight: 700;
   line-height: 1;
-  color: #1f2329;
+  color: var(--measure-ink);
 }
 
 .glyph-flipped {
@@ -297,22 +297,22 @@
 }
 
 .option-correct {
-  border-color: #2e7d6b;
-  background: #e7f5ef;
+  border-color: var(--companion-primary);
+  background: var(--companion-tint);
 }
 
 .option-correct .option-glyph {
-  color: #2e7d6b;
+  color: var(--companion-primary);
 }
 
 .option-wrong {
-  border-color: #e08a8a;
-  background: #fdecea;
+  border-color: var(--companion-alert-line);
+  background: var(--companion-alert-tint);
   animation: option-shake 0.28s ease;
 }
 
 .option-wrong .option-glyph {
-  color: #c0392b;
+  color: var(--companion-alert);
 }
 
 .option-dim {
@@ -343,16 +343,16 @@
   padding: 0 12rpx;
   text-align: center;
   font-size: 23rpx;
-  color: #9aa1a9;
+  color: var(--companion-faint);
   transition: color 0.15s ease;
 }
 
 .feedback-good {
-  color: #2e7d6b;
+  color: var(--companion-primary);
 }
 
 .feedback-bad {
-  color: #c0392b;
+  color: var(--companion-alert);
 }
 
 /* ---------- 完成遮罩 ---------- */
@@ -372,18 +372,18 @@
   width: 420rpx;
   padding: 48rpx 0;
   border-radius: 24rpx;
-  background: #ffffff;
+  background: var(--companion-surface);
   text-align: center;
 }
 
 .done-title {
   font-size: 34rpx;
   font-weight: 600;
-  color: #16211e;
+  color: var(--companion-ink);
 }
 
 .done-sub {
   margin-top: 12rpx;
   font-size: 24rpx;
-  color: #6b7280;
+  color: var(--companion-muted);
 }
