@@ -3,7 +3,7 @@
 // 覆盖倒序 / 镜像题目生成与结果统计。
 
 const assert = require("assert");
-const { LEVELS, MIRROR_PAIRS, TYPE_TEXT } = require("../miniprogram/utils/mirror-config");
+const { LEVELS, MIRROR_PAIRS, TASK_TEXT, TYPE_TEXT } = require("../miniprogram/utils/mirror-config");
 const {
   reverseText,
   halfSwap,
@@ -69,6 +69,11 @@ caseRun("engine: 四个关卡均能稳定生成合规题目", function () {
         modes[trial.mode] += 1;
         near(trial.index, index, "题号");
         assert.ok(trial.prompt.length > 0, "题干为空");
+        assert.strictEqual(
+          trial.taskText,
+          TASK_TEXT[trial.mode],
+          "题下提示应与题型对应"
+        );
 
         // 目标串：位数正确、数字不重复、无 0
         near(trial.target.length, level.digits, "位数");

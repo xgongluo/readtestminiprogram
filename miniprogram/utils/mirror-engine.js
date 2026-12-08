@@ -13,6 +13,7 @@ const {
   DIGIT_POOL,
   MIRROR_PAIRS,
   MODE_TEXT,
+  TASK_TEXT,
   PROMPTS,
 } = require("./mirror-config");
 
@@ -126,6 +127,7 @@ function buildTrial(length, mode, rng, index) {
       index: index,
       mode: mode,
       modeText: MODE_TEXT[mode],
+      taskText: TASK_TEXT[mode],
       prompt: PROMPTS[mode],
       target: target,
       display: mode === "mirror" ? target : reverseText(target),

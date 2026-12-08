@@ -137,14 +137,14 @@
     <!-- 4. 倒序 / 镜像数字 -->
     <block wx:elif="{{item.type === 'digit-mirror'}}">
       <view class="stimulus-card">
-        <view class="stimulus-top">
-          <text class="mode-pill mode-{{mirror.trial.mode}}">{{mirror.trial.modeText}}</text>
-        </view>
         <view class="stimulus-stage">
           <view
             class="stimulus-digits {{mirror.trial.mirrored ? 'stimulus-mirrored' : ''}}"
             style="font-size:{{mirror.fontSize}}rpx;"
           >{{mirror.trial.display}}</view>
+        </view>
+        <view class="stimulus-bottom">
+          <text class="mode-pill mode-{{mirror.trial.mode}}">{{mirror.trial.taskText}}</text>
         </view>
       </view>
 

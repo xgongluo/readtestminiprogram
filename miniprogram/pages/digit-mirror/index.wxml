@@ -9,15 +9,15 @@
       <view class="card-title">任务规则</view>
       <view class="rule">
         <text class="rule-no">1</text>
-        <text class="rule-text">每题顶部会标明题型：「倒序题」或「镜像题」。</text>
+        <text class="rule-text">每题数字下方会写一句怎么读的提示。</text>
       </view>
       <view class="rule">
         <text class="rule-no">2</text>
-        <text class="rule-text">倒序题：数字从右往左排列，请按正常方向读出。</text>
+        <text class="rule-text">从右往左读：数字是倒着排列的，按正常方向读出。</text>
       </view>
       <view class="rule">
         <text class="rule-no">3</text>
-        <text class="rule-text">镜像题：数字被左右翻转，请先在心里翻回来再读。</text>
+        <text class="rule-text">左右翻回来：数字是左右翻转的，先在心里翻回来再读。</text>
       </view>
       <view class="rule">
         <text class="rule-no">4</text>
@@ -86,14 +86,14 @@
     </view>
 
     <view class="stimulus-card">
-      <view class="stimulus-top">
-        <text class="mode-pill mode-{{trial.mode}}">{{trial.modeText}}</text>
-      </view>
       <view class="stimulus-stage">
         <view
           class="stimulus-digits {{trial.mirrored ? 'stimulus-mirrored' : ''}}"
           style="font-size:{{stimulusFontSize}}rpx;"
         >{{trial.display}}</view>
+      </view>
+      <view class="stimulus-bottom">
+        <text class="mode-pill mode-{{trial.mode}}">{{trial.taskText}}</text>
       </view>
     </view>
 

@@ -48,6 +48,13 @@ const MODE_TEXT = {
   mirror: "镜像题",
 };
 
+// 做题时显示在数字下方的提示：直接说怎么做，不用「倒序题 / 镜像题」这类
+// 抽象题名。MODE_TEXT 仍保留给结果报告，用题型术语归类和引用。
+const TASK_TEXT = {
+  reverse: "把上面的数字从右往左读，是哪一个？",
+  mirror: "把上面的数字左右翻回来，是哪一个？",
+};
+
 const PROMPTS = {
   reverse: "这串数字是倒着排列的，请选出它的正确读法",
   mirror: "这串数字是左右镜像的，请选出它本来的读法",
@@ -64,6 +71,7 @@ module.exports = {
   DIGIT_POOL,
   MIRROR_PAIRS,
   MODE_TEXT,
+  TASK_TEXT,
   PROMPTS,
   TYPE_TEXT,
 };
