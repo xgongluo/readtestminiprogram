@@ -253,6 +253,29 @@ async function main() {
   assert.strictEqual(page.data.track.hits, 4);
   assert.strictEqual(page.data.track.misses, 1);
 
+  // 按住跟随与抬手漂移：旧规则会整条丢弃，现在应按按下位置计入
+  const held = page._track.positions.filter(function (digit) {
+    return digit.isTarget;
+  })[0];
+  page.onTrackTouchStart({ touches: [{ x: held.x, y: held.y }] });
+  page._track.t += 620; // 按住时长超过 TAP_TIME_LIMIT
+  page.onTrackTouchEnd({ changedTouches: [{ x: held.x, y: held.y }] });
+
+  const drifted = page._track.positions.filter(function (digit) {
+    return digit.isTarget;
+  })[0];
+  page.onTrackTouchStart({ touches: [{ x: drifted.x, y: drifted.y }] });
+  page.onTrackTouchEnd({
+    changedTouches: [{ x: drifted.x + 40, y: drifted.y + 30 }],
+  });
+
+  assert.strictEqual(page.data.track.hits, 6, "按住与漂移不应再被丢弃");
+  assert.strictEqual(
+    page.data.track.recovered,
+    2,
+    "应记下两次在旧规则下会被丢弃的手势"
+  );
+
   page.finishTrack();
   await sleep(380);
   assert.strictEqual(page._results.length, 3);

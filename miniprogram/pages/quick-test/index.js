@@ -25,7 +25,17 @@ const {
   TAP_TOLERANCE_RATIO,
   TAP_MOVE_LIMIT,
   TAP_TIME_LIMIT,
+  REVERSE_SKIP_CHANCE,
 } = require("../../utils/track-config");
+// 追踪模块的运动与记账全部复用专业模式同一套纯函数，
+// 避免「同一关卡在两套模式里跑出不同的任务」。
+const { judgeTapGesture } = require("../../utils/track-input");
+const { createTracker } = require("../../utils/track-metrics");
+const {
+  nextReverseDelay,
+  nextReverseExtendDelay,
+  shouldFlipDirection,
+} = require("../../utils/track-motion");
 
 const COUNTDOWN_START = 3;
 const COUNTDOWN_STEP = 700;
@@ -101,6 +111,8 @@ function emptyTrack(stageW, stageH) {
     targetDigit: 0,
     hits: 0,
     misses: 0,
+    // 旧规则会丢弃、现在已计入的手势数（按住 / 拖动）
+    recovered: 0,
     timeLeft: 0,
     tip: "点中目标数字，不要停",
     errorTip: "",
@@ -224,6 +236,7 @@ Page({
     this._figureShownAt = null;
     this._glyphShownAt = null;
     this._track = null;
+    this._tracker = null;
     this._touch = null;
 
     this._trackCanvas = null;
@@ -764,6 +777,7 @@ Page({
     this._trackCtx = null;
     this._trackCanvasReady = false;
     this._track = null;
+    this._tracker = null;
 
     this.setData(
       {
@@ -870,6 +884,14 @@ Page({
     const digitCount = Math.min(1 + level.distractors, values.length);
     const digits = values.slice(0, digitCount);
 
+    // 与专业模式同一套记账：命中/脱靶、中断、首次捕获、偏差都出自 createTracker
+    this._tracker = createTracker({
+      answerMode: "tap",
+      gapThresholdMs: level.gapThresholdMs,
+      targetRadiusPx: radius,
+    });
+    this._tracker.start(0);
+
     this._track = {
       level: level,
       path: path,
@@ -888,7 +910,10 @@ Page({
       elapsed: 0,
       preroll: 1200,
       lastTs: null,
-      nextReverse: level.reverseEveryMs || 0,
+      // 首次换向也随机，避免每局都在同一时刻掉头
+      nextReverse: level.reverseEveryMs
+        ? nextReverseDelay(level.reverseEveryMs)
+        : 0,
       duration: level.durationMs,
       positions: [],
       effects: [],
@@ -981,9 +1006,20 @@ Page({
       }
     }
 
-    if (tr.level.reverseEveryMs && tr.t >= tr.nextReverse) {
-      tr.dir *= -1;
-      tr.nextReverse += tr.level.reverseEveryMs;
+    // 换向调度与专业模式一致：间隔本身随机，到达时刻还有一定概率跳过本次换向，
+    // 让数字继续向前一小段再折返，折返位置因此不断变化、无法预判。
+    if (tr.level.reverseEveryMs) {
+      let guard = 0;
+      while (tr.t >= tr.nextReverse && guard < 6) {
+        guard += 1;
+        if (shouldFlipDirection(Math.random, REVERSE_SKIP_CHANCE)) {
+          tr.dir *= -1;
+          if (this._tracker) this._tracker.directionChange(tr.t);
+          tr.nextReverse += nextReverseDelay(tr.level.reverseEveryMs);
+        } else {
+          tr.nextReverse += nextReverseExtendDelay(tr.level.reverseEveryMs);
+        }
+      }
     }
 
     tr.positions = this.computeTrackPositions();
@@ -1062,15 +1098,22 @@ Page({
 
     const touch = this._touch;
     this._touch = null;
-    const p = this.trackTouchPoint(e, true) || { x: touch.x, y: touch.y };
-    const moved = Math.max(
-      touch.moved,
-      dist(p.x, p.y, touch.startX, touch.startY)
+    // 判定走共享规则：按「按下」那一刻的位置算，长按与拖动不再被丢弃
+    const gesture = judgeTapGesture(
+      touch,
+      this.trackTouchPoint(e, true),
+      this._track.t - touch.startT,
+      { moveLimit: TAP_MOVE_LIMIT, timeLimit: TAP_TIME_LIMIT }
     );
-    const held = this._track.t - touch.startT;
-    if (moved > TAP_MOVE_LIMIT || held > TAP_TIME_LIMIT) return;
+    if (gesture.discardedByOldRule) {
+      this.setData({
+        track: Object.assign({}, this.data.track, {
+          recovered: this.data.track.recovered + 1,
+        }),
+      });
+    }
 
-    this.handleTrackTap(p.x, p.y);
+    this.handleTrackTap(gesture.x, gesture.y);
   },
 
   onTrackTouchCancel() {
@@ -1111,7 +1154,14 @@ Page({
       }
     }
 
+    const target = tr.positions.filter(function (digit) {
+      return digit.isTarget;
+    })[0];
+    const deviation = target ? dist(x, y, target.x, target.y) : 0;
+    const tracker = this._tracker;
+
     if (nearest && nearest.digit.isTarget) {
+      if (tracker) tracker.tap(tr.t, deviation, "hit");
       tr.effects.push({
         x: nearest.digit.x,
         y: nearest.digit.y,
@@ -1126,6 +1176,12 @@ Page({
         }),
       });
       return;
+    }
+
+    if (nearest) {
+      if (tracker) tracker.tap(tr.t, deviation, "distractor");
+    } else if (tracker) {
+      tracker.tap(tr.t, deviation, "empty");
     }
 
     const point = nearest
@@ -1161,15 +1217,31 @@ Page({
 
     this.stopTrackLoop();
     const duration = Math.max(0, Math.round(tr.t));
-    const hits = this.data.track.hits;
-    const misses = this.data.track.misses;
+    // 指标取自 createTracker，与专业模式同一套定义；无 tracker 时退回页面计数
+    const m = this._tracker ? this._tracker.finish(tr.t) : null;
+    const hits = m ? m.hitCount : this.data.track.hits;
+    const misses = m ? m.missCount : this.data.track.misses;
 
     this._feedbackTimer = setTimeout(() => {
       this._feedbackTimer = null;
       this.completeItem({
         type: "track-click",
         durationMs: duration,
-        data: { hits: hits, misses: misses },
+        data: {
+          hits: hits,
+          misses: misses,
+          recovered: this.data.track.recovered,
+          hitRate: m ? m.hitRate : null,
+          missDistractorCount: m ? m.missDistractorCount : null,
+          emptyTapCount: m ? m.emptyTapCount : null,
+          firstCaptureMs: m ? m.firstCaptureMs : null,
+          meanHitIntervalMs: m ? m.meanHitIntervalMs : null,
+          meanDeviationPx: m ? m.meanDeviationPx : null,
+          directionLagMs: m ? m.directionLagMs : null,
+          interruptionCount: m ? m.interruptionCount : null,
+          interruptionMs: m ? m.interruptionMs : null,
+          longestGapMs: m ? m.longestGapMs : null,
+        },
       });
     }, 320);
   },
