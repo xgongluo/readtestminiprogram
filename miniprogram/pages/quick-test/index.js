@@ -140,6 +140,9 @@ function emptyMirror() {
     answered: false,
     selectedIndex: -1,
     correctIndex: -1,
+    // reveal：是否揭示正确项。只有答对时为 true；答错时页面不标记正确答案，
+    // 孩子档反馈只留一句「下一题」（见 docs/ui-child-friendly-checklist.md 第 8 点）
+    reveal: false,
     feedbackText: "",
     feedbackTone: "",
   };
@@ -153,6 +156,8 @@ function emptyFigure(stageW, stageH) {
     answered: false,
     selectedAnswer: "",
     correctAnswer: "",
+    // reveal 语义同 emptyMirror：答错不揭示正确答案
+    reveal: false,
     feedbackText: "",
     feedbackTone: "",
   };
@@ -168,6 +173,8 @@ function emptyGlyph() {
     answered: false,
     selectedIndex: -1,
     correctIndex: -1,
+    // reveal 语义同 emptyMirror：答错不揭示正确项
+    reveal: false,
     feedbackText: "",
     feedbackTone: "",
   };
@@ -725,13 +732,16 @@ Page({
     const isLast = index >= this._session.items.length - 1;
     const route = this.routeFor(index + 1);
 
+    // 孩子档反馈（第 8 点）：判断题答错时题间遮罩也只说「下一题」，
+    // 不在题目之间重提「判断错误」。对错明细仍完整进入结果报告（成人层）。
+    const wrongChoice = desc.correct === false;
     this.setData({
       phase: isLast ? "done" : "between",
       route: route,
       feedback: {
-        tone: desc.correct === false ? "bad" : "good",
+        tone: wrongChoice ? "" : "good",
         title: isLast ? "全部完成" : "本题完成",
-        text: desc.summary,
+        text: wrongChoice ? "下一题" : desc.summary,
       },
     });
 
@@ -864,7 +874,7 @@ Page({
     this.setData({
       grid: Object.assign({}, grid, {
         wrongIdx: idx,
-        errorTip: type === "skip" ? "点错了，先找下一个数字" : "这个数字已经点过了",
+        errorTip: type === "skip" ? "先找下一个数字" : "这个数字已经点过了",
       }),
     });
 
@@ -994,7 +1004,7 @@ Page({
       enhanced: Object.assign({}, enhanced, {
         wrongId: idx,
         errorTip:
-          type === "skip" ? "跳读了，先找当前最小的数字" : "这个数字已经点过了",
+          type === "skip" ? "先找当前最小的数字" : "这个数字已经点过了",
       }),
     });
 
@@ -1462,7 +1472,7 @@ Page({
     this.setData({
       track: Object.assign({}, this.data.track, {
         misses: this.data.track.misses + 1,
-        errorTip: nearest ? "点到干扰数字了" : "没点到数字",
+        errorTip: nearest ? "盯住目标数字再点" : "没点到数字",
       }),
     });
 
@@ -1527,6 +1537,7 @@ Page({
   // 颜色时必须跳过，否则会改变追踪任务的对比度：
   // #fbfcfd 画布底 / #e9edf1 轨道线 / #2e7d6b 与 #6b7280 准备层 /
   // #ffffff 与 #1f2329 数字圆点 / #dfe4ea 圆点描边 / 命中与脱靶环。
+  // 第 9 点给命中/脱靶加了形状差异（环 / 叉），但那两个描边颜色没有动。
   drawTrack() {
     const ctx = this._trackCtx;
     const tr = this._track;
@@ -1601,6 +1612,11 @@ Page({
     ctx.restore();
   },
 
+  // 命中 / 脱靶反馈（清单第 9 点）：不能只靠颜色区分——
+  // 受试者男孩偏多，其中约 5% 有色觉异常。命中画向内收拢的环，
+  // 脱靶画短叉，两种结果形状不同、颜色也不同。
+  // 描边颜色 #2e7d6b / #c0392b 属于标定值，见本文件 drawTrack 上方的
+  // 配色护栏注释：这次只加形状，不动颜色。
   drawTrackEffects(ctx) {
     const tr = this._track;
     if (!tr.effects.length) return;
@@ -1614,17 +1630,32 @@ Page({
 
       ctx.save();
       ctx.globalAlpha = Math.max(0, 1 - progress);
-      ctx.beginPath();
-      ctx.arc(
-        effect.x,
-        effect.y,
-        tr.radius * (0.6 + progress * 0.8),
-        0,
-        Math.PI * 2
-      );
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = effect.type === "hit" ? "#2e7d6b" : "#c0392b";
-      ctx.stroke();
+      if (effect.type === "hit") {
+        // 命中：环从外向内收拢到数字上
+        ctx.beginPath();
+        ctx.arc(
+          effect.x,
+          effect.y,
+          tr.radius * (1.4 - progress * 0.9),
+          0,
+          Math.PI * 2
+        );
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = "#2e7d6b";
+        ctx.stroke();
+      } else {
+        // 脱靶：短叉
+        const arm = tr.radius * 0.55;
+        ctx.beginPath();
+        ctx.moveTo(effect.x - arm, effect.y - arm);
+        ctx.lineTo(effect.x + arm, effect.y + arm);
+        ctx.moveTo(effect.x + arm, effect.y - arm);
+        ctx.lineTo(effect.x - arm, effect.y + arm);
+        ctx.lineWidth = 3;
+        ctx.lineCap = "round";
+        ctx.strokeStyle = "#c0392b";
+        ctx.stroke();
+      }
       ctx.restore();
     }
     tr.effects = alive;
@@ -1648,6 +1679,7 @@ Page({
           answered: false,
           selectedIndex: -1,
           correctIndex: trial.correctIndex,
+          reveal: false,
           feedbackText: "",
           feedbackTone: "",
         },
@@ -1682,18 +1714,13 @@ Page({
       mirror: Object.assign({}, mirror, {
         answered: true,
         selectedIndex: idx,
-        feedbackText: isCorrect
-          ? "正确"
-          : "错误 · " +
-            (chosen.type === "order"
-              ? "顺序颠倒"
-              : chosen.type === "leftRight"
-              ? "左右混淆"
-              : "镜像误判"),
-        feedbackTone: isCorrect ? "good" : "bad",
+        // 孩子档反馈：答错只显示「下一题」，不显示「顺序颠倒 / 左右混淆 /
+        // 镜像误判」，也不揭示正确项。错误分类术语只保留在结果报告里。
+        reveal: isCorrect,
+        feedbackText: isCorrect ? "正确" : "下一题",
+        feedbackTone: isCorrect ? "good" : "neutral",
       }),
     });
-
     const result = {
       type: "digit-mirror",
       durationMs: rtMs,
@@ -1727,6 +1754,7 @@ Page({
           answered: false,
           selectedAnswer: "",
           correctAnswer: "",
+          reveal: false,
           feedbackText: "",
           feedbackTone: "",
         },
@@ -1843,13 +1871,12 @@ Page({
         answered: true,
         selectedAnswer: answer,
         correctAnswer: trial.correctAnswer,
-        feedbackText: isCorrect
-          ? "正确"
-          : "错误 · 实际：" + trial.relationText,
-        feedbackTone: isCorrect ? "good" : "bad",
+        // 孩子档反馈：答错只显示「下一题」，不说「实际：镜像/相同」
+        reveal: isCorrect,
+        feedbackText: isCorrect ? "正确" : "下一题",
+        feedbackTone: isCorrect ? "good" : "neutral",
       }),
     });
-
     const result = {
       type: "figure-mirror",
       durationMs: rtMs,
@@ -1889,6 +1916,7 @@ Page({
           answered: false,
           selectedIndex: -1,
           correctIndex: trial.correctIndex,
+          reveal: false,
           feedbackText: "",
           feedbackTone: "",
         },
@@ -1917,19 +1945,17 @@ Page({
 
     const isCorrect = idx === trial.correctIndex;
     const rtMs = Math.max(0, now - this._glyphShownAt);
-    const correctOption = trial.options[trial.correctIndex];
 
     this.setData({
       glyph: Object.assign({}, glyph, {
         answered: true,
         selectedIndex: idx,
-        feedbackText: isCorrect
-          ? "正确"
-          : "错误 · 正确项：" + (correctOption ? correctOption.text : "—"),
-        feedbackTone: isCorrect ? "good" : "bad",
+        // 孩子档反馈：答错只显示「下一题」，不揭示正确项
+        reveal: isCorrect,
+        feedbackText: isCorrect ? "正确" : "下一题",
+        feedbackTone: isCorrect ? "good" : "neutral",
       }),
     });
-
     const result = {
       type: "glyph-mirror",
       durationMs: rtMs,

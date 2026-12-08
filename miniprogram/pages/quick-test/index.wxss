@@ -513,36 +513,11 @@
   color: var(--companion-primary);
 }
 
-.option-wrong {
-  border-color: var(--companion-alert-line);
-  background: var(--companion-alert-tint);
-  animation: option-shake 0.28s ease;
-}
-
-.option-wrong .option-text {
-  color: var(--companion-alert);
-}
-
-.option-dim {
-  opacity: 0.45;
-}
-
-@keyframes option-shake {
-  0% {
-    transform: translateX(0);
-  }
-  25% {
-    transform: translateX(-6rpx);
-  }
-  50% {
-    transform: translateX(6rpx);
-  }
-  75% {
-    transform: translateX(-4rpx);
-  }
-  100% {
-    transform: translateX(0);
-  }
+/* 答错时只轻声标记「自己点的那个」，不标记正确项、不置灰其它项，
+   也不抖动——纠正术语与动效只属于成人层报告（清单第 8 点）。 */
+.option-chosen {
+  border-color: var(--companion-line-strong);
+  background: var(--companion-surface-quiet);
 }
 
 /* ---------- 镜像图形判断 ---------- */
@@ -598,15 +573,9 @@
   color: var(--companion-primary);
 }
 
-.answer-wrong {
-  border-color: var(--companion-alert-line);
-  background: var(--companion-alert-tint);
-  color: var(--companion-alert);
-  animation: option-shake 0.28s ease;
-}
-
-.answer-dim {
-  opacity: 0.45;
+/* 答错：只把按下的按钮轻轻压暗，作为「已记录」的中性提示 */
+.answer-chosen {
+  opacity: 0.65;
 }
 
 /* ---------- 镜像字符匹配 ---------- */
@@ -700,18 +669,10 @@
   color: var(--companion-primary);
 }
 
-.glyph-option-wrong {
-  border-color: var(--companion-alert-line);
-  background: var(--companion-alert-tint);
-  animation: option-shake 0.28s ease;
-}
-
-.glyph-option-wrong .option-glyph {
-  color: var(--companion-alert);
-}
-
-.glyph-option-dim {
-  opacity: 0.42;
+/* 答错：只给选中的字符一个中性底色，不揭示正确字符（清单第 8 点） */
+.glyph-option-chosen {
+  border-color: var(--companion-line-strong);
+  background: var(--companion-surface-quiet);
 }
 
 /* ---------- 反馈 ---------- */
@@ -729,8 +690,9 @@
   color: var(--companion-primary);
 }
 
-.feedback-bad {
-  color: var(--companion-alert);
+/* 孩子档答错的「下一题」：可读但不抢眼的灰 */
+.feedback-neutral {
+  color: var(--companion-muted);
 }
 
 /* ---------- 阶段遮罩 ---------- */
@@ -764,10 +726,6 @@
 
 .mask-good {
   color: var(--companion-primary);
-}
-
-.mask-bad {
-  color: var(--companion-alert);
 }
 
 .mask-text {

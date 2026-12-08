@@ -158,7 +158,7 @@
 
       <view class="options">
         <view
-          class="option {{mirror.answered && index === mirror.correctIndex ? 'option-correct' : ''}} {{mirror.answered && index === mirror.selectedIndex && index !== mirror.correctIndex ? 'option-wrong' : ''}} {{mirror.answered && index !== mirror.correctIndex && index !== mirror.selectedIndex ? 'option-dim' : ''}}"
+          class="option {{mirror.answered && mirror.reveal && index === mirror.correctIndex ? 'option-correct' : ''}} {{mirror.answered && !mirror.reveal && index === mirror.selectedIndex ? 'option-chosen' : ''}}"
           wx:for="{{mirror.options}}"
           wx:key="id"
           data-idx="{{index}}"
@@ -168,7 +168,7 @@
         </view>
       </view>
 
-      <view class="feedback {{mirror.feedbackTone === 'good' ? 'feedback-good' : ''}} {{mirror.feedbackTone === 'bad' ? 'feedback-bad' : ''}}">{{mirror.feedbackText}}</view>
+      <view class="feedback {{mirror.feedbackTone === 'good' ? 'feedback-good' : ''}} {{mirror.feedbackTone === 'neutral' ? 'feedback-neutral' : ''}}">{{mirror.feedbackText}}</view>
     </block>
 
     <!-- 5. 镜像图形判断 -->
@@ -186,18 +186,18 @@
 
       <view class="answers">
         <button
-          class="answer answer-yes {{figure.answered && figure.correctAnswer === 'yes' ? 'answer-correct' : ''}} {{figure.answered && figure.selectedAnswer === 'yes' && figure.correctAnswer !== 'yes' ? 'answer-wrong' : ''}} {{figure.answered && figure.selectedAnswer !== 'yes' && figure.correctAnswer !== 'yes' ? 'answer-dim' : ''}}"
+          class="answer answer-yes {{figure.answered && figure.reveal && figure.correctAnswer === 'yes' ? 'answer-correct' : ''}} {{figure.answered && !figure.reveal && figure.selectedAnswer === 'yes' ? 'answer-chosen' : ''}}"
           data-answer="yes"
           bindtap="onFigureAnswer"
         >是</button>
         <button
-          class="answer answer-no {{figure.answered && figure.correctAnswer === 'no' ? 'answer-correct' : ''}} {{figure.answered && figure.selectedAnswer === 'no' && figure.correctAnswer !== 'no' ? 'answer-wrong' : ''}} {{figure.answered && figure.selectedAnswer !== 'no' && figure.correctAnswer !== 'no' ? 'answer-dim' : ''}}"
+          class="answer answer-no {{figure.answered && figure.reveal && figure.correctAnswer === 'no' ? 'answer-correct' : ''}} {{figure.answered && !figure.reveal && figure.selectedAnswer === 'no' ? 'answer-chosen' : ''}}"
           data-answer="no"
           bindtap="onFigureAnswer"
         >否</button>
       </view>
 
-      <view class="feedback {{figure.feedbackTone === 'good' ? 'feedback-good' : ''}} {{figure.feedbackTone === 'bad' ? 'feedback-bad' : ''}}">{{figure.feedbackText}}</view>
+      <view class="feedback {{figure.feedbackTone === 'good' ? 'feedback-good' : ''}} {{figure.feedbackTone === 'neutral' ? 'feedback-neutral' : ''}}">{{figure.feedbackText}}</view>
     </block>
 
     <!-- 6. 镜像字符匹配 -->
@@ -214,7 +214,7 @@
 
       <view class="glyph-options cols-{{glyph.optionCols}}">
         <view
-          class="glyph-option {{glyph.answered && index === glyph.correctIndex ? 'glyph-option-correct' : ''}} {{glyph.answered && index === glyph.selectedIndex && index !== glyph.correctIndex ? 'glyph-option-wrong' : ''}} {{glyph.answered && index !== glyph.correctIndex && index !== glyph.selectedIndex ? 'glyph-option-dim' : ''}}"
+          class="glyph-option {{glyph.answered && glyph.reveal && index === glyph.correctIndex ? 'glyph-option-correct' : ''}} {{glyph.answered && !glyph.reveal && index === glyph.selectedIndex ? 'glyph-option-chosen' : ''}}"
           wx:for="{{glyph.options}}"
           wx:key="id"
           data-idx="{{index}}"
@@ -227,7 +227,7 @@
         </view>
       </view>
 
-      <view class="feedback {{glyph.feedbackTone === 'good' ? 'feedback-good' : ''}} {{glyph.feedbackTone === 'bad' ? 'feedback-bad' : ''}}">{{glyph.feedbackText}}</view>
+      <view class="feedback {{glyph.feedbackTone === 'good' ? 'feedback-good' : ''}} {{glyph.feedbackTone === 'neutral' ? 'feedback-neutral' : ''}}">{{glyph.feedbackText}}</view>
     </block>
     </block>
   </block>

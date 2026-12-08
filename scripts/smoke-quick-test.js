@@ -41,6 +41,7 @@ function createEnv() {
     relaunches: [],
     toasts: [],
     modals: [],
+    vibrations: [],
     // 跳关确认默认自动点「跳过去」；置 false 可模拟取消
     modalConfirm: true,
   };
@@ -99,7 +100,9 @@ function createEnv() {
       return q;
     },
     setKeepScreenOn: noop,
-    vibrateShort: noop,
+    vibrateShort(opts) {
+      env.vibrations.push(opts || {});
+    },
     showToast(opts) {
       env.toasts.push(opts);
     },
@@ -465,6 +468,176 @@ async function main() {
   assert.ok(redirect, "should redirect to result page");
   assert.strictEqual(redirect.url, "/pages/quick-result/index");
   console.log("ok   quick test flow");
+
+  // 答错反馈（清单 P1 第 8 点）：孩子档只显示「下一题」，
+  // 不揭示正确项、不显示错误类型术语，题间遮罩也不重提对错。
+  const quietPage = createPage(config);
+  quietPage.onLoad({ level: "D1" });
+  quietPage.onReady();
+  quietPage.clearCountdown();
+  quietPage._sessionStartedAt = Date.now();
+
+  // 倒序数字：答错
+  quietPage.startItem(3);
+  assert.strictEqual(quietPage.data.phase, "demo");
+  quietPage.onDemoStart();
+  assert.strictEqual(quietPage.data.item.type, "digit-mirror");
+  const mirrorWrongIdx = (quietPage.data.mirror.correctIndex + 1) % 4;
+  const vibBeforeWrong = env.vibrations.length;
+  quietPage._lastTapAt = 0;
+  quietPage.onMirrorOptionTap({
+    currentTarget: { dataset: { idx: mirrorWrongIdx } },
+  });
+  assert.strictEqual(
+    quietPage.data.mirror.feedbackText,
+    "下一题",
+    "答错只显示「下一题」"
+  );
+  assert.strictEqual(
+    quietPage.data.mirror.feedbackTone,
+    "neutral",
+    "答错反馈应为中性色"
+  );
+  assert.strictEqual(
+    quietPage.data.mirror.reveal,
+    false,
+    "答错不应揭示正确项"
+  );
+  assert.strictEqual(
+    env.vibrations.length,
+    vibBeforeWrong,
+    "答错不应振动（第 10 点）"
+  );
+  await sleep(1050);
+  assert.strictEqual(quietPage.data.phase, "between");
+  assert.strictEqual(
+    quietPage.data.feedback.text,
+    "下一题",
+    "题间遮罩不应公开「判断错误」等结论"
+  );
+  assert.strictEqual(quietPage._resultsMap[3].data.correct, false);
+  quietPage.clearFeedbackTimer();
+
+  // 镜像图形：答错
+  quietPage.startItem(9);
+  assert.strictEqual(quietPage.data.phase, "demo");
+  quietPage.onDemoStart();
+  await sleep(30);
+  const figureWrongAnswer =
+    quietPage.data.figure.trial.correctAnswer === "yes" ? "no" : "yes";
+  quietPage._lastTapAt = 0;
+  quietPage.onFigureAnswer({
+    currentTarget: { dataset: { answer: figureWrongAnswer } },
+  });
+  assert.strictEqual(quietPage.data.figure.feedbackText, "下一题");
+  assert.strictEqual(quietPage.data.figure.reveal, false);
+  assert.ok(
+    quietPage.data.figure.feedbackText.indexOf("实际") < 0,
+    "答错不应透露实际关系"
+  );
+  quietPage.clearFeedbackTimer();
+
+  // 镜像字符匹配：答错
+  quietPage.startItem(12);
+  assert.strictEqual(quietPage.data.phase, "demo");
+  quietPage.onDemoStart();
+  const glyphWrongIdx =
+    (quietPage.data.glyph.correctIndex + 1) %
+    quietPage.data.glyph.options.length;
+  quietPage._lastTapAt = 0;
+  quietPage.onGlyphOptionTap({
+    currentTarget: { dataset: { idx: glyphWrongIdx } },
+  });
+  assert.strictEqual(quietPage.data.glyph.feedbackText, "下一题");
+  assert.strictEqual(quietPage.data.glyph.reveal, false);
+  assert.ok(
+    quietPage.data.glyph.feedbackText.indexOf("正确项") < 0,
+    "答错不应揭示正确项"
+  );
+  quietPage.clearFeedbackTimer();
+
+  // 第 10 点最终决策：普通模式不引入震动，答对答错都保持安静
+  const vibBeforeCorrect = env.vibrations.length;
+  quietPage.startItem(13);
+  assert.strictEqual(quietPage.data.phase, "running", "同模块后续题不再演示");
+  quietPage._lastTapAt = 0;
+  quietPage.onGlyphOptionTap({
+    currentTarget: { dataset: { idx: quietPage.data.glyph.correctIndex } },
+  });
+  assert.strictEqual(
+    env.vibrations.length,
+    vibBeforeCorrect,
+    "答对也不应振动（普通模式全程无震动）"
+  );
+  quietPage.clearFeedbackTimer();
+  quietPage.teardown();
+  console.log("ok   wrong-answer feedback stays kid-safe");
+
+  // 命中 / 脱靶反馈的形状差异（清单第 9 点）：不能只靠颜色区分
+  const fxPage = createPage(config);
+  function recordingCtx() {
+    const calls = [];
+    const ctx = new Proxy(
+      {},
+      {
+        get(target, key) {
+          return function () {
+            calls.push({
+              fn: key,
+              args: Array.prototype.slice.call(arguments),
+            });
+          };
+        },
+        set(target, key, value) {
+          calls.push({ fn: "set:" + key, args: [value] });
+          return true;
+        },
+      }
+    );
+    return { ctx: ctx, calls: calls };
+  }
+
+  fxPage._track = {
+    radius: 20,
+    t: 160,
+    effects: [
+      { x: 100, y: 100, type: "hit", start: 0, dur: 320 },
+      { x: 200, y: 100, type: "miss", start: 0, dur: 320 },
+    ],
+  };
+  const rec = recordingCtx();
+  fxPage.drawTrackEffects(rec.ctx);
+  const callsOf = function (list, fn) {
+    return list.filter(function (call) {
+      return call.fn === fn;
+    });
+  };
+  const arcs = callsOf(rec.calls, "arc");
+  const moves = callsOf(rec.calls, "moveTo");
+  const lines = callsOf(rec.calls, "lineTo");
+  assert.strictEqual(arcs.length, 1, "命中应用圆环表达");
+  assert.strictEqual(moves.length, 2, "脱靶短叉应有两笔起点");
+  assert.strictEqual(lines.length, 2, "脱靶短叉应有两段线");
+  const strokes = callsOf(rec.calls, "set:strokeStyle").map(function (call) {
+    return call.args[0];
+  });
+  assert.ok(
+    strokes.indexOf("#2e7d6b") >= 0 && strokes.indexOf("#c0392b") >= 0,
+    "命中 / 脱靶描边颜色应保持标定值"
+  );
+
+  // 命中环随时间向内收拢：进度越大半径越小
+  const hitMidProgress = arcs[0].args[2];
+  fxPage._track = {
+    radius: 20,
+    t: 20,
+    effects: [{ x: 100, y: 100, type: "hit", start: 0, dur: 320 }],
+  };
+  const recEarly = recordingCtx();
+  fxPage.drawTrackEffects(recEarly.ctx);
+  const hitEarly = callsOf(recEarly.calls, "arc")[0].args[2];
+  assert.ok(hitEarly > hitMidProgress, "命中环应向内收拢");
+  console.log("ok   hit / miss feedback differs in shape, not only color");
 
   // 跳关：向前跳过未开始的模块 → 报告中如实标记「未作答」
   const jumpPage = createPage(config);
